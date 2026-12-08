@@ -20,7 +20,7 @@ Validation:
 - Not run: `prepare_source_data --all` (it hit the fixed 300 s crawler MAME oracle timeout under load earlier today; it only regenerates unchanged arcade references).
 - Strict packaging passes. BIN: `dist/blacktiger_MD_v2.1.bin`, SHA-256 `e6ab1ff9ed06c575c38b6a1ab96a70b7860e22fcb053c52c5dbca3e76a4c7c72`.
 - Not checked: the 2P turn rules and per-player round state against a MAME two-player game; controller-2 detection on hardware. No physical hardware test. Notes: [v2.1](docs/v2.1.md).
-- Published: butler channel `genesis` build #2633621 (userversion 2.1). No devlog yet.
+- Published: butler channel `genesis` build #2633621 (userversion 2.1); [v2.1 devlog](https://rester159.itch.io/black-tiger-md/devlog/1841385/black-tiger-md-v21-arcade-and-home-merged-two-player-turns) with the BIN attached.
 
 # v2.0.1 — release BIN
 
