@@ -18,8 +18,9 @@ Toolchain: `~/mars/m68k-elf` is gone. Built with `~/sgdk` → `genesis ports/sgd
 Validation:
 - 203 of the 204 Makefile test commands pass on the final ROM. Menu tests follow the new flow; `tests/test_two_player_runtime.py` (turns, per-player state, controller 2, game over and initials per player) and `tests/test_options_save_runtime.py` are new and required by strict packaging. `tests/test_arcade_coin_runtime.py` is removed with the coin slot.
 - Not run: `prepare_source_data --all` (it hit the fixed 300 s crawler MAME oracle timeout under load earlier today; it only regenerates unchanged arcade references).
-- Strict packaging passes. BIN: `dist/blacktiger_MD_v2.1.bin`, SHA-256 `e6ab1ff9ed06c575c38b6a1ab96a70b7860e22fcb053c52c5dbca3e76a4c7c72`. Not committed, not published.
+- Strict packaging passes. BIN: `dist/blacktiger_MD_v2.1.bin`, SHA-256 `e6ab1ff9ed06c575c38b6a1ab96a70b7860e22fcb053c52c5dbca3e76a4c7c72`.
 - Not checked: the 2P turn rules and per-player round state against a MAME two-player game; controller-2 detection on hardware. No physical hardware test. Notes: [v2.1](docs/v2.1.md).
+- Published: butler channel `genesis` build #2633621 (userversion 2.1). No devlog yet.
 
 # v2.0.1 — release BIN
 
