@@ -68,6 +68,14 @@ out+=binary('title_tiles',b''.join(tiles))+array('title_map','u16',map(str,mappi
 out+=binary('title_font',b''.join(font))+binary('hud_icons',b''.join(icons))
 hudfont=b''.join(pack(np.array([1,15,1,1],dtype=np.uint8)[chars[code-48 if 48<=code<=57 else code]]) for code in range(32,128))
 out+=binary('hud_font',hudfont)
+# Arcade continue countdown (fixed 20EC, table B888): each numeral is a 2x2 block of
+# characters 0x400+b, b+1, b+0x10, b+0x11 in palette 18. Pens 1 and 2 become 14 and 2.
+assert len(chars)>0x433
+big=[]
+for d in range(10):
+ b=d*2 if d<8 else 0x20+(d-8)*2
+ for n in (b,b+1,b+0x10,b+0x11):big.append(pack(np.array([0,14,2,0],dtype=np.uint8)[chars[0x400+n]]))
+out+=binary('continue_digits',b''.join(big))
 # Approved Home-only monogram. Keep the arcade wordmark and all its palettes
 # byte-identical: extract the two disconnected MD letters, then map each tile
 # into the closest already-existing title palette.

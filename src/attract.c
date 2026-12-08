@@ -109,7 +109,7 @@ static void saved_row(u16 *row,u8 y){
  if(y==1)number(row,12,9,progress_display_score(high_score),attract_chars7);
  if(y==27){
   if(frontend_free()){const char *t="FREE PLAY";u8 i;for(i=22;i<32;i++)row[i]=attract_chars0[0];for(i=0;t[i];i++)row[23+i]=attract_chars0[t[i]-32];}
-  else{row[30]=settings.credits>9?attract_chars0['0'-32+settings.credits/10]:attract_chars0[0];row[31]=attract_chars0['0'-32+settings.credits%10];}
+  else{row[30]=frontend.credits>9?attract_chars0['0'-32+frontend.credits/10]:attract_chars0[0];row[31]=attract_chars0['0'-32+frontend.credits%10];}
  }
  if(y>=12 && y<=24)replace_text(row,"INSERT COIN","PRESS START");
  if(attract_state[4] && y>=16 && y<=24 && !(y&1)){
@@ -127,7 +127,7 @@ void attract_video(void){
  u16 y,x,i,n=0;u8 initial=!ready;
  if(initial)load();
  if(shown_score!=high_score){shown_score=high_score;text_dirty|=2;}
- if(shown_credit!=settings.credits){shown_credit=settings.credits;text_dirty|=1UL<<27;}
+ if(shown_credit!=frontend.credits){shown_credit=frontend.credits;text_dirty|=1UL<<27;}
  /* 32x16 metatile ring, uploaded only when an original cell changes. */
  for(y=0;y<16;y++){
   if(bg_dirty&(1<<y)){

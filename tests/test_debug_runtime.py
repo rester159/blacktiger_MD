@@ -8,10 +8,10 @@ for flags in range(8):
  if flags==7:r.capture('title-menu-v21.png')
  tap(32);tap(32);assert r.read('frontend',3)[2]==2
  if flags==7:
-  tap(8);r.capture('options-menu-v21.png');tap(1)
+  tap(2);r.capture('options-menu-v21.png');tap(1)
  for key in (16,16,32,32,64,128,64,128):tap(key)
  assert r.read('frontend',3)[2]==3
- tap(8);assert r.read('frontend',2)[1]==4
+ tap(2);assert r.read('frontend',2)[1]==4
  assert r.read('frontend',16)[15]==1,'Framerate must default ON'
  # Framerate occupies the second row of the right column.
  tap(128);tap(32);assert r.read('frontend',14)[13]==3
@@ -27,7 +27,7 @@ for flags in range(8):
  assert list(r.read('frontend',13)[10:13])==[bool(flags&1),bool(flags&2),bool(flags&4)]
  tap(64);tap(32);tap(32);assert r.read('frontend',14)[13]==4
  if flags==7:r.capture('debug-level-select-v18.png')
- tap(8);r.run(20);r.skip_notice();s=state(r)
+ tap(2);r.run(20);r.skip_notice();s=state(r)
  assert s.mode==1 and r.read('frontend',15)[14]==1 and s.p.exploration==bool(flags&1)
  start=s.time*60-s.clock;r.run(120);s=state(r);elapsed=start-(s.time*60-s.clock)
  assert elapsed==(0 if flags&4 else 120),(flags,'timer',elapsed)
@@ -67,7 +67,7 @@ for flags in range(8):
   assert (s.mode,s.p.hp,s.p.armor)==(1,1,2),'timeout bypassed invincibility'
  # Even with Debug switches ON, ordinary Play clears the active debug session.
  s=state(r);s.mode=0;s.previous_input=0;put(r,s)
- r.write('frontend',0,bytes([1,0,0]));r.run(20);tap(8);tap(8);r.skip_intro();r.run(20-r.skip_notice());s=state(r)
+ r.write('frontend',0,bytes([1,0,0]));r.run(20);tap(2);tap(2);r.skip_intro();r.run(20-r.skip_notice());s=state(r)
  assert s.mode==1 and not s.p.exploration and not r.read('frontend',15)[14]
  start=s.time*60-s.clock;r.run(120);s=state(r)
  assert start-(s.time*60-s.clock)==120

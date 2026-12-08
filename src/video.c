@@ -683,6 +683,8 @@ static void text(u16 x, u16 y, const char *s) {
     VDP_drawTextEx(BG_A,s,TILE_ATTR(PAL3,TRUE,FALSE,FALSE),arena_video_text_x(x,y),y,DMA_QUEUE);
 }
 static u8 last_shop = 255,last_npc_page=255,last_credits=255;
+/* The arcade game-over screen borrows the sprite cache and palettes; reload after it. */
+static u8 game_over_screen;
 static void overlay(void) {
     static u8 last_ready;
     static u8 last_notice;
@@ -692,11 +694,13 @@ static void overlay(void) {
     if(m==GAMEOVER && last_credits!=frontend.credits)changed=1;
     last_credits=frontend.credits;
     if(m==GAMEOVER && (last_game_over_phase!=game_over.phase || last_continue_digit!=game_over.digit))changed=1;
+    /* Countdown digit and credit changes rewrite their own cells; only a new phase clears. */
+    u8 keep=m==GAMEOVER && last_mode==GAMEOVER && game_over.phase==2 && last_game_over_phase==2;
     last_game_over_phase=game_over.phase;last_continue_digit=game_over.digit;
     last_clear_phase=round_clear.phase;
     char b[40];
     if (changed) {
-        if(!clear_screen_active && !ending_screen_active){
+        if(!clear_screen_active && !ending_screen_active && !keep){
             VDP_clearPlane(BG_A, TRUE);
             if(arena_video_active)arena_video_restore(0);
         }
@@ -741,12 +745,8 @@ static void overlay(void) {
     } else if (m == CLEAR) {
         /* The source bonus artwork is installed by video_frame. */
     } else if (m == GAMEOVER) {
-        text(11, 10, "GAME OVER");
-        if(players.count==2)text(12,8,players.current?"PLAYER 2":"PLAYER 1");
-        if(game_over.phase==2) {
-            text(10,12,"CONTINUE? 0");b[0]='0'+game_over.digit;b[1]=0;text(20,12,b);
-            text(8,14,"START TO CONTINUE");
-        }
+        ui_game_over(game_over.phase,game_over.digit,players.count==2?players.current+1:0,!game_over_screen);
+        game_over_screen=1;
     } else if (m == ENDING) {
         /* Source timed lettering is rendered by ending_screen. */
     }
@@ -893,6 +893,7 @@ void video_frame(void) {
     if(game.mode==TITLE){ui_title();if(profile_frame){video_cost[0]=getSubTick()-t;video_cost[1]=video_cost[2]=0;}last_mode=TITLE;return;}
     if(game.mode==INTRO){intro_video();last_mode=INTRO;return;}
     if(last_mode==TITLE || last_mode==INTRO)video_round();
+    if(game_over_screen && game.mode!=GAMEOVER){game_over_screen=0;last_round=255;}
     if(game.mode==ENDING || (game.mode==GAMEOVER && ending.complete)) {
         ending_screen();overlay();
         if(profile_frame){video_cost[0]=getSubTick()-t;video_cost[1]=video_cost[2]=0;}return;

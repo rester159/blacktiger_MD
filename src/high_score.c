@@ -24,7 +24,9 @@ u8 *high_score_scratch(void){return sram_workspace[0];}
 #define TABLE_MAGIC 0x42544c32UL
 #define TABLE3_MAGIC 0x42544c33UL
 #define LEGACY_SETTINGS_MAGIC 0x42545343UL
-#define SETTINGS_MAGIC 0x42545344UL
+/* BTSE adds the BUTTONS layout; v2.1 BTSD records kept the old coinage in that byte. */
+#define SETTINGS_MAGIC 0x42545345UL
+#define V21_SETTINGS_MAGIC 0x42545344UL
 #define SCORE_LIMIT 99999999UL
 #define TABLE3_SIZE 132
 static u32 read_slot(u16 offset) {
@@ -52,24 +54,31 @@ void high_score_view(u8 mode){u8 i;high_score_mode=mode%3;for(i=0;i<5;i++)high_s
 /* Settings records: magic, generation, payload, checksum, in two alternating slots.
    v2.1 keeps one shared set (SETTINGS_MAGIC); older builds kept Arcade then Home. */
 #define SETTINGS_RECORD (10+SETTINGS_SIZE)
-static u8 valid_settings(const u8 *d){return d[0]<4&&d[1]<8&&d[2]<=8&&d[3]<2&&d[4]<2&&d[5]<2&&d[6]<100&&d[7]<2;}
+static u8 valid_settings(const u8 *d,u8 v21){return d[0]<4&&d[1]<8&&d[2]<(v21?9:6)&&d[3]<2&&d[4]<2&&d[5]<2&&d[6]<100&&d[7]<2;}
 /* Pre-v2.1 builds checked Home coinage against 2 and credits against 99, so they discarded
    most of their own saves. Accept every value those builds could write. */
 static u8 legacy_settings_valid(const u8 *d){return d[0]<4&&d[1]<8&&d[2]<8&&d[3]<2&&d[4]<2&&d[5]<2&&d[6]<100&&d[7]<4&&d[8]<8&&d[9]<8&&d[10]<2&&d[11]<2&&d[12]<2&&d[13]>0&&d[13]<100;}
-static u8 settings_read(u16 offset,u8 *payload,u16 *generation){u8 d[SETTINGS_RECORD],i;for(i=0;i<SETTINGS_RECORD;i++)d[i]=SRAM_readByte(offset+i);if(get32(d)!=SETTINGS_MAGIC||get32(d+6+SETTINGS_SIZE)!=checksum(d,4,6+SETTINGS_SIZE)||!valid_settings(d+6))return 0;*generation=((u16)d[4]<<8)|d[5];memcpy(payload,d+6,SETTINGS_SIZE);return 1;}
+static u8 settings_read_as(u16 offset,u8 *payload,u16 *generation,u32 magic){u8 d[SETTINGS_RECORD],i;for(i=0;i<SETTINGS_RECORD;i++)d[i]=SRAM_readByte(offset+i);if(get32(d)!=magic||get32(d+6+SETTINGS_SIZE)!=checksum(d,4,6+SETTINGS_SIZE)||!valid_settings(d+6,magic!=SETTINGS_MAGIC))return 0;*generation=((u16)d[4]<<8)|d[5];memcpy(payload,d+6,SETTINGS_SIZE);return 1;}
+static u8 settings_read(u16 offset,u8 *payload,u16 *generation){return settings_read_as(offset,payload,generation,SETTINGS_MAGIC);}
 static u8 legacy_settings_read(u16 offset,u8 *payload,u16 *generation){u8 d[24],i;for(i=0;i<24;i++)d[i]=SRAM_readByte(offset+i);if(get32(d)!=LEGACY_SETTINGS_MAGIC||get32(d+20)!=checksum(d,4,20)||!legacy_settings_valid(d+6))return 0;*generation=((u16)d[4]<<8)|d[5];memcpy(payload,d+6,14);return 1;}
 static void settings_pack(u8 *d){memcpy(d,&settings,SETTINGS_SIZE);}
 static void settings_load(void){
  u8 a[14],b[14],va,vb;u16 ga=0,gb=0;
  va=settings_read(512,a,&ga);vb=settings_read(544,b,&gb);
  if(va||vb){settings_slot=vb&&(!va||(s16)(gb-ga)>0)?1:0;settings_generation=settings_slot?gb:ga;memcpy(&settings,settings_slot?b:a,SETTINGS_SIZE);}
+ else if((va=settings_read_as(512,a,&ga,V21_SETTINGS_MAGIC))|(vb=settings_read_as(544,b,&gb,V21_SETTINGS_MAGIC))){
+  /* v2.1: same record; the coinage byte becomes the default BUTTONS layout. */
+  settings_slot=vb&&(!va||(s16)(gb-ga)>0)?1:0;settings_generation=settings_slot?gb:ga;
+  memcpy(&settings,settings_slot?b:a,SETTINGS_SIZE);settings.buttons=0;
+  settings_pack(saved_settings);saved_settings[0]^=0xff;return; /* rewrite as BTSE */
+ }
  else{
   va=legacy_settings_read(512,a,&ga);vb=legacy_settings_read(544,b,&gb);
   if(va||vb){
    /* Keep the Home values as the shared set. */
    const u8 *old=vb&&(!va||(s16)(gb-ga)>0)?b:a;
    settings_slot=vb&&(!va||(s16)(gb-ga)>0)?1:0;settings_generation=settings_slot?gb:ga;
-   settings=(GameSettings){old[7],old[8],old[2],old[10],old[11],old[12],old[13],0};
+   settings=(GameSettings){old[7],old[8],0,old[10],old[11],old[12],old[13],0};
    settings_pack(saved_settings);saved_settings[0]^=0xff;return; /* rewrite in the new format */
   }
  }

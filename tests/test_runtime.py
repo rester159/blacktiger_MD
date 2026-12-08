@@ -62,7 +62,7 @@ def test():
  r.start_game();r.run(30);s=state(r);check('start enters play',s.mode==1 and s.p.grounded==1)
  s.p.invincible=0;put(r,s);save(r,'tested-start')
  before=s.p.x;r.run(24,1<<7);s=state(r);check('right movement',s.p.x>before);r.run(4);before=s.p.y;r.run(5,1<<0);s=state(r);check('jump rises',s.p.y<before and s.p.vy<0);save(r,'tested-jump')
- r.run(40);r.run(3,8);r.run(5);s=state(r);check('pause',s.mode==2);xy=(s.p.x,s.p.y);r.run(30,(1<<7)|(1<<1));s=state(r);check('pause freezes world',xy==(s.p.x,s.p.y));r.run(3,8);r.run(1);check('resume',state(r).mode==1)
+ r.run(40);r.run(34,8);r.run(5);s=state(r);check('pause',s.mode==2);xy=(s.p.x,s.p.y);r.run(30,(1<<7)|(1<<1));s=state(r);check('pause freezes world',xy==(s.p.x,s.p.y));r.run(3,8);r.run(1);check('resume',state(r).mode==1)
  r.run(3,1<<1);s=state(r);check('attack creates projectiles',any(r.read('player_daggers',18*9)[i*18+14] for i in range(9)))
  # Climbing a continuous source-map ladder must move upward.
  initial=bytes(s)
@@ -107,7 +107,7 @@ def test():
   r.run(180,(1<<7)|(1<<1));delta=(state(r).frame-f)&65535
   presentations=int.from_bytes(r.read('pacing_presentations',4),'big')-shown
   cadence.append({'round':level+1,'video_frames':180,'logic_updates':delta,'full_rate':delta==180,'presentations':presentations,'full_presentation_rate':presentations==180});check(f'round {level+1} running',delta>0)
-  r.run(3,8);r.run(3);check_video_cache(r,state(r));check(f'round {level+1} live VRAM',True)
+  r.run(34,8);r.run(3);check_video_cache(r,state(r));check(f'round {level+1} live VRAM',True)
   # Reset round on death if the open route hits a pit, preserving the next entry test.
   s=state(r);s.mode=1;s.round=level;s.p.hp=4;s.p.lives=3;put(r,s)
  s=state(r);s.mode=5;s.mode_timer=1;finish_clear(r,s);r.run(5);check('ending edge',state(r).mode==6);save(r,'tested-ending')

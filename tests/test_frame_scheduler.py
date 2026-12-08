@@ -23,7 +23,7 @@ s=state(r);s.mode=2;put(r,s);r.run(30);start=state(r).frame;r.run(600);paused=(s
 assert paused==600,paused
 # A held Start must create one edge even if the previous frame was late.
 r.run(3,8);r.run(10,8);assert state(r).mode==1,'held Start re-paused during catch-up'
-r.run(3);r.run(3,8);assert state(r).mode==2,'second Start did not pause'
+r.run(3);r.run(34,8);assert state(r).mode==2,'second Start did not pause'
 # An exceptional stall is bounded; no seconds-long fast-forward on resume.
 s=state(r);s.mode=1;s.p.invincible=10000;put(r,s);r.run(10)
 before=int.from_bytes(r.read('pacing_discarded_ticks',4),'big')

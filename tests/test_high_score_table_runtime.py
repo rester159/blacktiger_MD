@@ -35,7 +35,8 @@ def finish(r,score,name='AAA'):
  return True
 def next_run(r):
  tap(r,1) # Any button: table -> title, which keeps PLAY selected.
- tap(r,8);tap(r,8);r.skip_intro();r.run(10)
+ tap(r,8) # Start tops the shared pool back up before the next game.
+ tap(r,2);tap(r,2);r.skip_intro();r.run(10)
  assert state(r).mode==1
 # Migration from the old 64-byte SRAM layout: preserve the user's record.
 legacy=bytearray([255]*65536);record=b'BTS1'+struct.pack('>II',54321,~54321&0xffffffff)

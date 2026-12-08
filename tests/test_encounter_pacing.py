@@ -6,7 +6,9 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'tools'))
 from profile_encounters import locations,measure
 cases=[]
 failures=[]
-for name,floor,worst in [('l2_1568_224',430,24),('l3_320_1664',470,25)]:
+# Floors sit just under the v2.1 BIN measured with this setup (pause set directly, 23
+# paused refreshes): l2 469 presentations / worst 30, l3 467 / worst 27.
+for name,floor,worst in [('l2_1568_224',430,24),('l3_320_1664',460,25)]:
     scene=next(c for c in locations() if c['name']==name)
     result=measure(scene,ROOT/'out/release/rom.bin',ROOT/'out/release/symbol.txt',600)
     if result['play_refreshes']!=600:failures.append(f'{name}: expected 600 PLAY refreshes, got {result["play_refreshes"]}')

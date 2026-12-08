@@ -1,3 +1,20 @@
+# v2.2 — release BIN
+
+Controls from the user's spec (7 Dec 2026):
+- **Credits:** shared pool starts at 3 (`frontend_credits_reset`, fewer if CREDITS is lower; FREE needs none). A Start tap (released within 30 updates) calls `frontend_add_credit`, up to the CREDITS option, at any time including the title, menus and game over. A game spends one credit for 1P or 2P; Boss Rush spends one, Debug none.
+- **Start/A:** menus confirm with A only (B backs out). Start held 30 updates pauses; Start resumes. Intro skips with Start or A.
+- **BUTTONS option:** six attack/jump layouts over A/B/C (TYPE 1 = A attack, B jump, C none), mapped in `frontend_buttons`. Settings record magic BTSE; v2.1 BTSD and v2.0.1 BTSC records migrate with TYPE 1.
+- **Continue:** arcade layout from a MAME capture: GAME OVER at row 16 col 12 over the cave; then black backdrop, "C O N T I N U E" row 7 col 8, 2×2 digit (arcade chars 0x400+, `continue_digits`) at rows 13–14 cols 14–15, CREDIT/FREE PLAY at row 27. The countdown runs with zero credits; A/B continues only while a credit remains. No prompt text.
+- **Options screen:** the page is cleared only when it changes; Up/Down redraws the help rows and value column only.
+- No Home/Arcade wording remains in the game.
+
+Validation:
+- 203 of the 204 Makefile test commands pass on the final ROM. Menu tests now confirm with A; `tests/test_frontend_runtime.py` covers the 3-credit start, Start credit up to the limit and the zero-credit countdown; `tests/test_options_save_runtime.py` covers BUTTONS TYPE 2 and the BTSD migration; `tests/test_encounter_pacing.py` round-3 floor recalibrated to 460 (v2.1 itself measures 467 with the same setup).
+- RAM: `_bend` 0xFFC495.
+- Not run: `prepare_source_data --all` (unchanged arcade references; skipped as in v2.1).
+- Strict packaging passes. BIN: `dist/blacktiger_MD_v2.2.bin`, SHA-256 `f136bc8e8b930f78128024842de0a02dce2286abf94845c84ee8f972770a956f`.
+- Not checked: no physical hardware test; Start hold timing on real pads. Notes: [v2.2](docs/v2.2.md).
+
 # v2.1 — release BIN
 
 Arcade and Home blended into one game, from the user's menu spec and the WHC playtest report (29 Nov 2026):

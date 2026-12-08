@@ -23,12 +23,12 @@ def play():
  """Skip the round-start notice so the injected state is in active play."""
  r.run(6);r.write('round_ready',0,b'\0');r.run(6)
 check('title opens on PLAY',front()[1:3]==[0,0])
-tap(START);check('Start on PLAY shows the 1P/2P choice with 1P picked',front()[5]==1 and front()[8]==0 and state(r).mode==0)
+tap(A);check('A on PLAY shows the 1P/2P choice with 1P picked',front()[5]==1 and front()[8]==0 and state(r).mode==0)
 r.capture('v21-title-players.png')
 tap(RIGHT);check('Right picks 2P',front()[8]==1)
 tap(LEFT);check('Left picks 1P',front()[8]==0)
 tap(B);check('B closes the choice',front()[5]==0 and state(r).mode==0)
-tap(START);tap(RIGHT);tap(A)
+tap(A);tap(RIGHT);tap(A)
 check('A starts a two-player game',state(r).mode==9 and front()[0]==2 and players()['count']==2 and players()['current']==0)
 r.skip_intro();r.run(10)
 s=state(r);check('player 1 starts Round 1 with the option lives',s.mode==1 and s.round==0 and s.p.lives==3)
@@ -71,10 +71,10 @@ check('an unused continue hands the game to player 1',s.mode==1 and p['current']
 play();s=state(r);s.p.lives=2;put(r,s);die()
 check('the remaining player keeps playing alone',players()['current']==0 and state(r).mode==1 and state(r).p.lives==1)
 play();die();check('last player out reaches GAME OVER',state(r).mode==7)
-r.run(440);check('the continue offer is up',r.read('game_over',3)[2]==2);r.run(6,START);r.run(6)
-s=state(r);check('Start continues the same player and spends a credit',s.mode==1 and players()['current']==0 and front()[4]==credits-1 and s.p.lives==3 and s.score==0)
+r.run(440);check('the continue offer is up',r.read('game_over',3)[2]==2);r.run(6,A);r.run(6)
+s=state(r);check('A continues the same player and spends a credit',s.mode==1 and players()['current']==0 and front()[4]==credits-1 and s.p.lives==3 and s.score==0)
 play();s=state(r);s.p.lives=1;put(r,s);die()
-for _ in range(1300):
+for _ in range(2000):
  r.run(1)
  if state(r).mode==0:break
 check('both players out returns to the title flow',state(r).mode==0)

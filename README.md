@@ -1,6 +1,6 @@
 # Black Tiger MD — source-only v1.9.2
 
-The title offers PLAY, BOSS RUSH and OPTIONS. Press A or Start on PLAY, choose 1P or 2P with Left/Right, then press A or Start to begin. Left alone, the title follows the arcade's attract timing: the gameplay demonstration, the original ranking screen with the PLAY table, then the Boss Rush table. Its Top 5 and title header display SRAM-backed records; demo playback cannot earn scores, overwrite initials, or spend credits. Any button returns to the title. There is no coin slot: a game starts with the CREDITS option (1–99 or FREE) and Start pauses.
+The title offers PLAY, BOSS RUSH and OPTIONS. Press A on PLAY, choose 1P or 2P with Left/Right, then press A to begin. Left alone, the title follows the arcade's attract timing: the gameplay demonstration, the original ranking screen with the PLAY table, then the Boss Rush table. Its Top 5 and title header display SRAM-backed records; demo playback cannot earn scores, overwrite initials, or spend credits. Any button returns to the title. There is no coin slot: the shared credit pool starts at 3, a tap of Start adds a credit up to the CREDITS option (1–99 or FREE), and holding Start pauses.
 
 The attract presentation replays an observed original arcade cycle with native tiles and sprites, including the large logo over the gameplay demonstration. It preserves the captured frame sequence, scrolling and sprite positions; subsequent loops repeat that witnessed cycle. Mega Drive palette and sprite limits still apply. The cartridge does not execute the arcade CPU.
 
@@ -83,9 +83,10 @@ fixtures for exhaustive comparison with the packed maps. The ROM retains the
 ## Controls
 
 - D-pad: move, crouch, and climb.
-- A: chain attack and dagger volley; release to attack again. B: jump.
-- Title: Up/Down selects PLAY, BOSS RUSH or OPTIONS; A or Start confirms. On PLAY, Left/Right chooses 1P or 2P and B backs out.
-- In game: Start pauses/resumes; after the last life, Start continues while credits remain.
+- A: chain attack and dagger volley; release to attack again. B: jump. C: unused. The BUTTONS option offers six A/B/C layouts.
+- Title and menus: Up/Down selects; A confirms; B backs out. On PLAY, Left/Right chooses 1P or 2P.
+- Start: a tap adds a credit (up to the CREDITS option) at any time; holding it about half a second pauses, and Start resumes.
+- After the last life: the arcade CONTINUE countdown runs; tap Start to add a credit if none remain, then A continues.
 - Shop: D-pad selects; A buys; B exits.
 
 ## Development checks

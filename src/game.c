@@ -962,11 +962,16 @@ static void shots_step(void) {
             }
     }
 }
+/* Start during a game: a tap adds a credit, a hold of START_HOLD_PAUSE updates
+   pauses, and any Start press resumes. start_used blocks the credit once a press
+   has paused or resumed, and covers a Start still held from the title. */
+#define START_HOLD_PAUSE 30
+static u8 start_hold,start_used=1;
 static void game_tick_step(u16 input) {
     /* Debug protection follows the session, independently of mutable player
        state. Ordinary Play and Boss Rush clear the debug session at startup. */
     if(frontend.debug_active){game.p.exploration=frontend.debug_invincible;if(frontend.debug_zenny)game.coins=65535;}
-    u16 pressed = input & ~game.previous_input;
+    u16 pressed = input & ~game.previous_input, released = game.previous_input & ~input;
     Player *p = &game.p;
     game.previous_input = input;
     game.sound = 0;
@@ -983,11 +988,17 @@ static void game_tick_step(u16 input) {
         return;
     }
     if(game.mode==INTRO){if(intro_step(pressed)){game.frame=0;game_round(0);game.previous_input=input;}return;}
+    if(pressed&IN_START){start_hold=0;start_used=0;}
+    if(input&IN_START){if(start_hold<255)start_hold++;}
+    else if(released&IN_START){
+        if(!start_used && start_hold<START_HOLD_PAUSE)frontend_add_credit();
+        start_used=1;
+    }
     if (game.mode == PAUSED) {
-        if (pressed & IN_START)
-            game.mode = PLAY;
+        if (pressed & IN_START){start_used=1;game.mode = PLAY;}
         return;
     }
+    pressed&=~IN_START;
     if(game.mode!=ENDING && game.mode!=GAMEOVER)bonus_tick();
     if (game.mode == RESCUE) {
         npc_rescue_tick();
@@ -1046,10 +1057,11 @@ static void game_tick_step(u16 input) {
         u8 action;
         if(!game_over.phase)game_over_start();
         if(game_over.phase==1 && game_over.remaining==1 &&
-           (ending.complete || !settings.continues || !frontend.credits)) {
+           (ending.complete || !settings.continues)) {
             player_finished();return;
         }
-        action=game_over_step(frontend_continue()?input:(input&~IN_START));
+        /* The countdown runs with no credit left: a tap of Start adds one, then A continues. */
+        action=game_over_step(frontend_continue()?input:0);
         if(action==1) {
             frontend_spend();game.score=0;p->lives=frontend_lives();
             restart_pending=1;game_round(game.round);restart_pending=0;
@@ -1068,8 +1080,10 @@ static void game_tick_step(u16 input) {
     if(round_ready){--round_ready;return;}
     /* Play stays stopped through the whole dungeon transition; the move happens as the screen blanks. */
     if(bonus_notice){if(--bonus_notice==BONUS_NOTICE_BLANK)game_bonus_transition();return;}
-    if (pressed & IN_START) {
-        game.mode = PAUSED;
+    /* Only the update the hold reaches its length: a Start held through a
+       notice or a continue does not pause later. */
+    if (start_hold==START_HOLD_PAUSE && !start_used) {
+        start_used=1;game.mode = PAUSED;
         return;
     }
     world_tick();

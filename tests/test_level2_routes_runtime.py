@@ -4,7 +4,7 @@ from test_runtime import ROOT,Runner,state,put
 r=Runner(ROOT/'out/release/rom.bin');r.run(100)
 def tap(key):r.run(8,key);r.run(8)
 # Real Debug menu: title code -> Debug -> level 2, with all switches ON.
-for key in (16,16,32,32,64,128,64,128,8,32,32,32,8):tap(key)
+for key in (16,16,32,32,64,128,64,128,2,32,32,32,2):tap(key)
 assert state(r).round==1 and state(r).p.exploration
 
 def place(x,y):

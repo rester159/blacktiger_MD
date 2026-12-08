@@ -55,7 +55,7 @@ record+=struct.pack('>I',h)
 saved=bytearray([255])*65536
 for i,b in enumerate(record):saved[(32+i)*2+1]=b
 r=boot(saved);idle(r)
-check('Idle title enters the source demonstration without spending a credit',r.read('attract_running',1)==b'\1' and r.read('frontend',9)[4]==0 and 1338<=frame(r)<1368)
+check('Idle title enters the source demonstration without spending a credit',r.read('attract_running',1)==b'\1' and r.read('frontend',9)[4]==3 and 1338<=frame(r)<1368)
 sram=bytes(memory(r));records=r.read('high_scores',40);initial_game_score=state(r).score
 seen=set();prompt=set();coin=False;done=False;wrapped=False;last=-1;demo_last=0;samples=0
 # Read the actual native replay state out of the shared title-only workspace.
@@ -88,18 +88,18 @@ check('Source demonstration plays to the end of the recording',done and demo_las
 check('Recording wraps to the source ranking for one ranking period',wrapped and 415<=last<=420)
 check('Demonstration prompt flashes PRESS START and never asks for a coin',prompt=={False,True} and not coin)
 check('Attract clock does not discard source ticks',int.from_bytes(r.read('pacing_discarded_ticks',4),'big')==0)
-check('Demo never changes records, score, credits or SRAM',bytes(memory(r))==sram and state(r).score==initial_game_score and r.read('frontend',9)[4]==0)
+check('Demo never changes records, score, credits or SRAM',bytes(memory(r))==sram and state(r).score==initial_game_score and r.read('frontend',9)[4]==3)
 check('Boss Rush table follows the PLAY ranking',r.read('frontend',2)[1]==5 and r.read('high_score_mode',1)==b'\2')
 r.run(300);check('Table holds for one source ranking period',r.read('frontend',2)[1]==5)
 r.run(130);check('Table returns to the title with PLAY selected',r.read('frontend',3)[1:3]==b'\0\0' and state(r).mode==0)
 idle(r);check('Loop repeats from the title',r.read('attract_running',1)==b'\1' and 1338<=frame(r)<1368)
 # Interrupt during gameplay rather than only at the start of the replay.
 r.run(1700);r.run(24,8)
-check('Start leaves the demonstration for the title without starting',r.read('frontend',3)[1:3]==b'\0\0' and state(r).mode==0 and r.read('frontend',9)[4]==0 and r.read('frontend',9)[5]==0)
+check('Start leaves the demonstration for the title without starting',r.read('frontend',3)[1:3]==b'\0\0' and state(r).mode==0 and r.read('frontend',9)[4]==3 and r.read('frontend',9)[5]==0)
 r.capture('v21-attract-interrupted.png');r.run(100,8)
 check('Held Start does not repeat',state(r).mode==0 and r.read('frontend',9)[5]==0)
-r.run(8);tap(r,8);tap(r,8)
-check('Start twice spends one credit and starts original introduction',state(r).mode==9 and r.read('frontend',9)[4]==2 and r.read('attract_running',1)==b'\0')
+r.run(8);tap(r,2);tap(r,2)
+check('A twice spends one credit and starts original introduction',state(r).mode==9 and r.read('frontend',9)[4]==2 and r.read('attract_running',1)==b'\0')
 r.skip_intro();r.run(20)
 check('Gameplay renderer restored after replay workspace reuse',state(r).mode==1 and int.from_bytes(r.read('video_cache_faults'),'big')==0)
 # A real completed run records initials, then shows its table.
@@ -117,7 +117,7 @@ check('New initials persist after restart',row(r,16)[21:24]==[glyph(r,0,c) for c
 r.close();r=boot(sram);ranking(r)
 check('Power cycle preserves scores in attract rankings',r.read('high_scores',40)==records and row(r,16)[21:24]==[glyph(r,0,c) for c in 'ACE'])
 tap(r,1);check('B exits attract to the title with PLAY selected',r.read('frontend',3)[1:3]==b'\0\0' and state(r).mode==0)
-tap(r,8);tap(r,8);r.skip_intro();r.run(20)
+tap(r,2);tap(r,2);r.skip_intro();r.run(20)
 check('Play starts cleanly after leaving attract',state(r).mode==1 and int.from_bytes(r.read('video_cache_faults'),'big')==0)
 r.close()
 # v1.9.7 report: a fresh table showed 200000 and lost every other default after one entry.
@@ -125,7 +125,7 @@ r=boot();ranking(r)
 check('Fresh ranking keeps the arcade 20000 default',int.from_bytes(r.read('high_score',4),'big')==2000 and row(r,1)[12:21]==[glyph(r,7,c) for c in '    20000'])
 defaults=[(2000,b'IMO'),(1800,b'MKP'),(1600,b'M.H'),(1400,b'Y.K'),(1200,b'Y.F')]
 check('Fresh ranking holds all five arcade defaults',r.read('high_scores',40)==b''.join(struct.pack('>I3sB',s,n,0) for s,n in defaults))
-tap(r,1);tap(r,8);tap(r,8);r.skip_intro();r.run(20)
+tap(r,1);tap(r,2);tap(r,2);r.skip_intro();r.run(20)
 finish(r,1700)
 check('Mid-table score opens initials entry',r.read('frontend',2)[1]==6)
 for _ in range(3):tap(r,2)

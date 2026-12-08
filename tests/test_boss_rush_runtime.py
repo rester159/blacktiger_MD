@@ -23,7 +23,7 @@ def walk(mask,travel=512):
     assert a.y==192*256 and a.vy==0,('walking boss above floor',a.definition,a.y//256)
  assert scrolled==travel,('incomplete scroll',scrolled,travel)
  assert int.from_bytes(r.read('vblank_flush_overruns'),'big')==0,'arena DMA exceeded VBlank'
-tap(32);tap(8)
+tap(32);tap(2)
 for stage in range(8):
  s=state(r);assert s.mode==1 and r.read('boss_rush',4)==bytes([1,stage,0,0]),(stage,s.mode,list(r.read('boss_rush',6)))
  assert (s.round,s.cam_x,s.cam_y)==(7,832,64)
@@ -32,7 +32,7 @@ for stage in range(8):
   coins=s.coins;keys=r.read('container_keys',1);credits=r.read('frontend',9)[4]
   s.mode=4;s.mode_timer=0;s.p.lives=2 if stage==0 else 1;put(r,s);r.run(180)
   if stage==3:
-   assert state(r).mode==7;r.run(300,8);r.run(12)
+   assert state(r).mode==7;r.run(300,2);r.run(12)
   s=state(r);assert s.mode==1 and (s.round,s.cam_x,s.cam_y)==(7,832,64)
   assert r.read('boss_rush',4)==bytes([1,stage,0,0]) and s.coins==coins and r.read('container_keys',1)==keys
   assert r.read('frontend',9)[4]==credits-(stage==3)
@@ -74,7 +74,7 @@ for stage in range(8):
  # item-grid slot 4 is KEY (confirmed from the native shop table).
  oldkeys=r.read('container_keys',1)[0];tap(2)
  assert r.read('container_keys',1)[0]==oldkeys+1,(stage,'key purchase',state(r).shop_item)
- purchased=state(r).coins;tap(8);s=state(r)
+ purchased=state(r).coins;tap(1);s=state(r)
  assert s.coins==purchased and r.read('container_keys',1)[0]==oldkeys+1
  cases.append(dict(boss=stage+1,reward=reward,shop=True,health_bar=True,inventory_carried=True,death_updates=frame))
 assert state(r).mode==6 and r.read('boss_rush',4)==bytes([0,8,1,1])

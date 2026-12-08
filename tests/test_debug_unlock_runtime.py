@@ -22,16 +22,16 @@ assert not front(r)[U]
 tap(r,16);tap(r,16)
 for _ in range(4):
  if front(r)[2]!=2:tap(r,32)
-tap(r,8);assert front(r)[1]==2;tap(r,1)
+tap(r,2);assert front(r)[1]==2;tap(r,1)
 for key in CODE[2:]:tap(r,key)
 assert not front(r)[U]
 for key in CODE:tap(r,key)
 assert front(r)[U] and front(r)[2]==3 and front(r)[1]==0
-r.capture('v21-title-debug-revealed.png');tap(r,8);assert front(r)[1]==4
+r.capture('v21-title-debug-revealed.png');tap(r,2);assert front(r)[1]==4
 r.capture('v36-debug-unlocked.png');tap(r,1);assert front(r)[1:3]==bytes([0,3]);tap(r,32)
 assert front(r)[U],'unlock should persist for the session'
 r.close()
-r=boot();tap(r,32);tap(r,32);tap(r,8);assert front(r)[1]==2
+r=boot();tap(r,32);tap(r,32);tap(r,2);assert front(r)[1]==2
 for key in CODE:tap(r,key)
 assert not front(r)[U],'code must be scoped to the title'
 r.close()

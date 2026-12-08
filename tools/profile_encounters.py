@@ -52,9 +52,10 @@ def setup(case,rom,symbols):
         r.run(1)
         if r.read('boot_done',1)==b'\x01':break
     r.run(100);r.start_game(exploration=True);r.run(30)
-    r.run(3,8);r.run(20)
+    # Pause on this update, as a Start tap did before pause became a hold.
+    s=state(r);s.mode=2;put(r,s);r.run(23)
     s=state(r);s.round=case['level'];s.mode=4;s.mode_timer=0;put(r,s);r.run(80-r.skip_notice())
-    r.run(3,8);r.run(20);s=state(r)
+    s=state(r);s.mode=2;put(r,s);r.run(23);s=state(r)
     assert s.mode==2
     s.p.x=case['x']*256;s.p.y=case['y']*256;s.p.vx=s.p.vy=0
     s.cam_x=(case['x']-112)&65535;s.cam_y=max(0,min((2048 if case['level']==2 else 1024)-224,case['y']-144))

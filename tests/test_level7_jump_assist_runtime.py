@@ -7,7 +7,7 @@ def boot():
  r=Runner(ROOT/'out/release/rom.bin');r.run(100);return r
 J=lambda:r.read('settings',8)[7]
 r=boot();assert J()==0
-tap(r,32);tap(r,32);tap(r,8)
+tap(r,32);tap(r,32);tap(r,2)
 assert r.read('frontend',2)[1]==2
 for _ in range(4):tap(r,32)
 assert r.read('frontend',4)[3]==4
@@ -15,10 +15,10 @@ tap(r,128);assert J()==1
 r.capture('v35-home-jump-assist.png')
 tap(r,64);assert J()==0
 tap(r,2);assert J()==1
-for _ in range(4):tap(r,32)
-assert r.read('frontend',4)[3]==8
-tap(r,8);assert r.read('frontend',3)[1:3]==bytes([0,2])
-tap(r,16);tap(r,16);tap(r,8);tap(r,8);r.skip_intro();assert state(r).mode==1 and J()==1
+for _ in range(5):tap(r,32)
+assert r.read('frontend',4)[3]==9
+tap(r,2);assert r.read('frontend',3)[1:3]==bytes([0,2])
+tap(r,16);tap(r,16);tap(r,2);tap(r,2);r.skip_intro();assert state(r).mode==1 and J()==1
 r.close()
 checks=[]
 def run_case(home,assist,level,x,y=288,direction=128):

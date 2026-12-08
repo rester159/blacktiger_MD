@@ -7,10 +7,10 @@ for difficulty in range(8):
  r=Runner(ROOT/'out/release/rom.bin');r.run(100)
  # Select Options on the title, then adjust the shared difficulty row.
  def tap(mask):r.run(8,mask);r.run(8)
- tap(32);tap(32);tap(8);tap(32)
+ tap(32);tap(32);tap(2);tap(32)
  for _ in range((difficulty-4)%8):tap(128)
  assert r.read('settings',8)[1]==difficulty
- tap(1);tap(16);tap(16);tap(8);tap(8);r.skip_intro();r.run(30)
+ tap(1);tap(16);tap(16);tap(2);tap(2);r.skip_intro();r.run(30)
  assert r.read('combat_difficulty',1)[0]==difficulty and r.read('shop_difficulty',1)[0]==difficulty
  expected=list(source.read(6,0xb6f0+difficulty*5,5));actual=[]
  for tier in range(5):

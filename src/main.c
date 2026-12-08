@@ -62,6 +62,7 @@ int main(bool hardReset) {
     video_round();
     BOOT_TRACE_COLOR(0xE00);          /* blue: video and title ready */
     high_score_init();
+    frontend_credits_reset();
     BOOT_TRACE_COLOR(0x000);
     logic_video_frame=vtimer-1;
     previous_mode=game.mode;
@@ -108,10 +109,13 @@ int main(bool hardReset) {
             in |= IN_UP;
         if (joy & BUTTON_DOWN)
             in |= IN_DOWN;
-        if (joy & BUTTON_B)
-            in |= IN_JUMP;
-        if (joy & BUTTON_A)
-            in |= IN_ATTACK;
+        /* Menus keep A confirm and B back; play follows the BUTTONS layout. */
+        if(game.mode==TITLE){
+            if (joy & BUTTON_B)
+                in |= IN_JUMP;
+            if (joy & BUTTON_A)
+                in |= IN_ATTACK;
+        }else in |= frontend_buttons(joy);
         if (joy & BUTTON_START)
             in |= IN_START;
         if (joy & BUTTON_MODE)in |= IN_COIN;

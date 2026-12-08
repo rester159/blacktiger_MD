@@ -16,7 +16,7 @@ assert list(r.read('frontend',3))==[1,0,0]
 # The unified title carries the approved MD under the original wordmark.
 assert np.count_nonzero(original[104:136,96:160])>500,'MD is blank on the title'
 # Logo tiles stay on BG_B while menu navigation updates only BG_A.
-tap(32);tap(32);tap(8);assert r.read('frontend',2)==bytes([1,2])
+tap(32);tap(32);tap(2);assert r.read('frontend',2)==bytes([1,2])
 assert np.array_equal(r.frame[216:224,0:24],stamp),'Version missing on Options'
 shot('options.png')
 tap(1);assert r.read('frontend',3)==bytes([1,0,2])

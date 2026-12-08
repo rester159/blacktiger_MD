@@ -10,6 +10,8 @@
 #include "progress.h"
 #include "high_score.h"
 #include "arena_video.h"
+#include "game_over.h"
+#include "ending.h"
 #include <genesis.h>
 #include "ui_data.inc"
 static u8 title_ready,title_page=255,title_revision=255,title_message=255;
@@ -187,6 +189,17 @@ void ui_hud(void){
   map[30]=TILE_ATTR_FULL(PAL3,TRUE,FALSE,FALSE,TILE_FONT_INDEX+'0'-32+debug_fps%10);
  }
  if(game.round==3 && game.mode!=SHOP)for(row=0;row<8;row++)map[row*32+31]=748+row;
+ /* Arcade GAME OVER and countdown (fixed 2090): only the 1UP / HIGH SCORE rows stay;
+    the countdown adds CREDIT at the bottom right. */
+ if(game.mode==GAMEOVER && game_over.phase && !ending.complete)memset(map+2*32,0,6*64);
+ if(game.mode==GAMEOVER && game_over.phase==2 && !ending.complete){
+  const char *t=frontend_free()?"FREE PLAY":"CREDIT";u8 c=frontend.credits;
+  for(i=0;t[i];i++)if(t[i]!=' ')map[7*32+23+i]=TILE_ATTR_FULL(PAL2,TRUE,FALSE,FALSE,1088+t[i]-32);
+  if(!frontend_free()){
+   if(c>9)map[7*32+30]=TILE_ATTR_FULL(PAL2,TRUE,FALSE,FALSE,1088+'0'-32+c/10);
+   map[7*32+31]=TILE_ATTR_FULL(PAL2,TRUE,FALSE,FALSE,1088+'0'-32+c%10);
+  }
+ }
  for(row=0;row<8;row++)if(hud_invalid || memcmp(map+row*32,hud_previous+row*32,64)){
   memcpy(hud_previous+row*32,map+row*32,64);
   VDP_setTileMapDataRow(BG_A,map+row*32,row<5?row:row+20,0,32,DMA_QUEUE_COPY);
@@ -209,13 +222,14 @@ static void title_load(void){
  VDP_setEnable(TRUE);SYS_enableInts();title_ready=1;title_page=255;
 }
 void ui_attract_version(void){VDP_loadTileData(title_version_tiles,1277,3,DMA);}
-static const char *const option_labels[]={"LIVES","DIFFICULTY","CONTINUE","CREDITS","LV7 JUMP","MUSIC","SOUND FX","COMMUNITY CREDITS","BACK"};
+static const char *const option_labels[]={"LIVES","DIFFICULTY","CONTINUE","CREDITS","LV7 JUMP","BUTTONS","MUSIC","SOUND FX","COMMUNITY CREDITS","BACK"};
 static const char *const option_help[][2]={
  {"LIVES AT THE START OF A GAME","AND AFTER EACH CONTINUE"},
- {"ENEMY DAMAGE AND SHOP PRICES","ARCADE DEFAULT IS 5 NORMAL"},
+ {"ENEMY DAMAGE AND SHOP PRICES","THE DEFAULT IS 5 NORMAL"},
  {"YES OFFERS A CONTINUE AT","GAME OVER WHILE CREDITS REMAIN"},
- {"CREDITS FOR EACH GAME","FREE: UNLIMITED CONTINUES"},
+ {"MOST CREDITS START CAN ADD","FREE: NO CREDITS NEEDED"},
  {"ASSIST HELPS THE FIRST LEDGE","JUMP IN LEVEL 7"},
+ {"","TAP START CREDIT, HOLD PAUSE"},
  {"BACKGROUND MUSIC",""},
  {"SOUND EFFECTS",""},
  {"PLAYTESTERS AND COMMENTERS",""},
@@ -228,6 +242,7 @@ static const char *option_value(u8 i,char *b){
   case OPT_CONTINUE:return settings.continues?"YES":"NO";
   case OPT_CREDITS:if(!settings.credits)return "FREE";b[0]=settings.credits>9?'0'+settings.credits/10:' ';b[1]='0'+settings.credits%10;b[2]=0;return b[0]==' '?b+1:b;
   case OPT_JUMP:return settings.jump_assist?"ASSIST":"NORMAL";
+  case OPT_BUTTONS:{static const char *const type[]={"TYPE 1","TYPE 2","TYPE 3","TYPE 4","TYPE 5","TYPE 6"};return type[settings.buttons<6?settings.buttons:0];}
   case OPT_MUSIC:return settings.music?"ON":"OFF";
   case OPT_SFX:return settings.sfx?"ON":"OFF";
  }
@@ -239,7 +254,7 @@ static void title_footer(u8 credit_counter){
  VDP_setTileMapDataRectEx(BG_A,title_version_map,0,0,27,3,1,3,CPU);
  if(!credit_counter)return;
  if(frontend_free())draw("FREE PLAY",23,27);
- else{u8 credit=settings.credits;draw("CREDIT",23,27);number(credit>9?30:31,27,credit,credit>9?2:1);}
+ else{u8 credit=frontend.credits;draw("CREDIT",23,27);number(credit>9?30:31,27,credit,credit>9?2:1);}
 }
 void ui_title(void){
  if(attract_active()){title_ready=0;attract_video();return;}
@@ -285,14 +300,24 @@ void ui_title(void){
   else center(26,"PRESS ANY BUTTON");
  }else if(page==PAGE_OPTIONS){
   u8 i;char b[4];
-  VDP_clearTextArea(0,0,32,28);
-  center(2,"OPTIONS");
+  /* Clear the whole page only when it opens; a cursor or value change
+     rewrites the value column and help lines in place, without a blank frame. */
+  if(page_changed){VDP_clearTextArea(0,0,32,28);center(2,"OPTIONS");}
+  else VDP_clearTextArea(0,24,32,2);
   for(i=0;i<=OPT_BACK;i++){
    u8 y=4+i*2;const char *value=option_value(i,b);
-   cursor(i==frontend.option,1,y);draw(option_labels[i],3,y);
+   cursor(i==frontend.option,1,y);
+   if(page_changed)draw(option_labels[i],3,y);
+   else VDP_clearTextArea(21,y,11,1);
    if(*value)draw(value,31-strlen(value),y);
   }
-  center(24,option_help[frontend.option][0]);
+  if(frontend.option==OPT_BUTTONS){
+   /* "A ATTACK  B JUMP  C NONE" for the current layout. */
+   char h[25];static const char text[]="? ATTACK  ? JUMP  ? NONE";u8 k;
+   for(k=0;k<sizeof(text);k++)h[k]=text[k];
+   h[0]=frontend_button_name(0);h[10]=frontend_button_name(1);h[18]=frontend_button_name(2);
+   center(24,h);
+  }else center(24,option_help[frontend.option][0]);
   if(*option_help[frontend.option][1])center(25,option_help[frontend.option][1]);
   title_footer(0);
  }else if(page==PAGE_DEBUG){
@@ -331,4 +356,32 @@ void ui_title(void){
  }
  VDP_updateSprites(1,DMA_QUEUE);
  if(page_changed){DMA_flushQueue();VDP_setEnable(TRUE);SYS_enableInts();}
+}
+
+/* Arcade GAME OVER / CONTINUE screen (fixed 2090). Letters keep palette 0 (white with
+   red), the countdown numeral is a 2x2 block of palette 18 (B888), and the playfield is
+   black during the countdown. Play sprites are hidden, so the glyphs borrow the sprite
+   cache and PAL2; the round reloads both before play resumes. */
+#define OVER_BASE 1088
+static void over_text(u16 x,u16 y,const char *s){
+ for(;*s;s++,x++)if(*s!=' ')VDP_setTileMapXY(BG_A,TILE_ATTR_FULL(PAL2,TRUE,FALSE,FALSE,OVER_BASE+*s-32),arena_video_text_x(x,y),y);
+}
+void ui_game_over(u8 phase,u8 digit,u8 player,u8 load){
+ static const u16 colors[16]={0,0xc60,0x800,0x00c,0,0,0,0,0,0,0,0,0,0,0xea0,0xccc};
+ static const u16 black[32];
+ if(load){
+  VDP_loadTileData(title_font,OVER_BASE,96,DMA_QUEUE);
+  VDP_loadTileData(continue_digits,OVER_BASE+96,40,DMA_QUEUE);
+  PAL_setColors(32,colors,16,DMA_QUEUE);
+ }
+ if(player)over_text(12,4,player==2?"PLAYER 2":"PLAYER 1");
+ if(phase==1){over_text(12,16,"GAME OVER");return;}
+ if(phase!=2)return;
+ PAL_setColors(0,black,32,DMA_QUEUE);
+ over_text(8,7,"C O N T I N U E");
+ {u16 base=OVER_BASE+96+(digit>9?9:digit)*4,x=14,y=13;
+  VDP_setTileMapXY(BG_A,TILE_ATTR_FULL(PAL2,TRUE,FALSE,FALSE,base),arena_video_text_x(x,y),y);
+  VDP_setTileMapXY(BG_A,TILE_ATTR_FULL(PAL2,TRUE,FALSE,FALSE,base+1),arena_video_text_x(x+1,y),y);
+  VDP_setTileMapXY(BG_A,TILE_ATTR_FULL(PAL2,TRUE,FALSE,FALSE,base+2),arena_video_text_x(x,y+1),y+1);
+  VDP_setTileMapXY(BG_A,TILE_ATTR_FULL(PAL2,TRUE,FALSE,FALSE,base+3),arena_video_text_x(x+1,y+1),y+1);}
 }

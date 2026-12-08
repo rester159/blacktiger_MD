@@ -33,9 +33,9 @@ def centered(y,s):
  assert actual==expected,(y,s,'rendered pixels')
 centered(19,'PLAY');centered(21,'BOSS RUSH');centered(23,'OPTIONS');r.capture('credits-opening-menu.png')
 # Community Credits lives in Options; Start opens it without spending a credit.
-tap(32);tap(32);tap(8);assert front()[1]==2
-tap(16);tap(16);assert front()[3]==7
-tap(8);assert front()[1]==7 and front()[3]==0 and front()[4]==0
+tap(32);tap(32);tap(2);assert front()[1]==2
+tap(16);tap(16);assert front()[3]==8
+tap(2);assert front()[1]==7 and front()[3]==0 and front()[4]==3
 for page in range(pages):
  assert front()[3]==page
  centered(2,'THANK YOU');centered(4,'PLAYTESTING AND COMMENTS')
@@ -49,10 +49,10 @@ tap(64);assert front()[3]==pages-1
 tap(32);assert front()[3]==0
 tap(16);assert front()[3]==pages-1
 r.run(700);assert state(r).mode==0 and front()[1]==7,'Credits entered attract mode'
-for back in (8,2,1):
- tap(back);assert front()[1]==2 and front()[3]==7 and front()[4]==0
+for back in (2,1):
+ tap(back);assert front()[1]==2 and front()[3]==8 and front()[4]==3
  tap(2);assert front()[1]==7 and front()[3]==0
-tap(1);tap(32);assert front()[1]==2 and front()[3]==8
+tap(1);tap(32);assert front()[1]==2 and front()[3]==9
 tap(2);assert front()[1:3]==[0,2]
 # PLAY still opens its player choice from the title after Options.
 tap(16);tap(16);tap(2);assert front()[1:3]==[0,0] and front()[5]==1

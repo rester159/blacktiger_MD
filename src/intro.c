@@ -9,7 +9,7 @@ static u16 next_event,shown_event,sprite_block;
 static u8 ready;
 void intro_start(void){intro_tick=next_event=shown_event=0;ready=0;sprite_block=65535;music_request=0x30;game.mode=INTRO;}
 u8 intro_step(u16 pressed){
- if(++intro_tick>=INTRO_DURATION || (intro_tick>30 && (pressed&IN_START)))return 1;
+ if(++intro_tick>=INTRO_DURATION || (intro_tick>30 && (pressed&(IN_START|IN_ATTACK))))return 1;
  return 0;
 }
 void intro_video(void){

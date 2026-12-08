@@ -83,11 +83,11 @@ class Runner:
   if "frontend" in self.symbols:
    if exploration:
     # Unlock Debug on the title through controller input, then select its first level.
-    for mask in (16,16,32,32,64,128,64,128,8,32,32):self.run(3,mask);self.run(3)
-   # PLAY is selected on the title: Start opens the 1P/2P choice, Start again begins 1P.
-   # Debug levels start from their own page with one press.
-   if not exploration:self.run(3,8);self.run(3)
-   self.run(frames,8)
+    for mask in (16,16,32,32,64,128,64,128,2,32,32):self.run(3,mask);self.run(3)
+   # PLAY is selected on the title: A opens the 1P/2P choice, A again begins 1P
+   # (Start only adds credits). Debug levels start from their own page with one press.
+   if not exploration:self.run(3,2);self.run(3)
+   self.run(frames,2)
    if not exploration:self.skip_intro()
    if not notice:self.skip_notice()
    return

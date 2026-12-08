@@ -19,9 +19,9 @@ with tempfile.TemporaryDirectory() as folder:
   lib.game_over_start()
   for _ in range(420+delay):assert lib.game_over_step(0)==0
   for wait in range(3):
-   result=lib.game_over_step(64)
+   result=lib.game_over_step(32)
    if result:break
   assert result==(2 if delay==748 else 1),(delay,result)
  lib.game_over_reset();assert lib.phase()==0
-report=dict(passed=True,notice_updates=420,offer_updates=750,digit_updates=75,input_poll_updates=3,accept_cases=7,last_poll_expiry=True,console_adaptation='Free continues with Start; no arcade credit input.',source_set=s.lock['aggregate_sha256'],witnesses=list(s.witnesses.values()))
+report=dict(passed=True,notice_updates=420,offer_updates=750,digit_updates=75,input_poll_updates=3,accept_cases=7,last_poll_expiry=True,console_adaptation='Continue with the attack or jump button; Start adds credits.',source_set=s.lock['aggregate_sha256'],witnesses=list(s.witnesses.values()))
 (ROOT/'reports/game-over-tests.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report))
