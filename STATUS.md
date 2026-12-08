@@ -14,6 +14,7 @@ Validation:
 - Not run: `prepare_source_data --all` (unchanged arcade references; skipped as in v2.1).
 - Strict packaging passes. BIN: `dist/blacktiger_MD_v2.2.bin`, SHA-256 `f136bc8e8b930f78128024842de0a02dce2286abf94845c84ee8f972770a956f`.
 - Not checked: no physical hardware test; Start hold timing on real pads. Notes: [v2.2](docs/v2.2.md).
+- Published: butler channel `genesis` build #2636185 (userversion 2.2). The itch.io page's MODES section (Arcade/Home) is replaced by HOW IT PLAYS. No devlog yet.
 
 # v2.1 — release BIN
 
