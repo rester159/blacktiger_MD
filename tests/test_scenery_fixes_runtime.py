@@ -28,7 +28,7 @@ for level,x,y in ((4,320,864),(5,800,560),(6,944,448),(7,800,864)):
  r.run(3)
  assert np.array_equal(b[clear],r.frame[clear]),(level,'transparent HUD changed scenery')
  checks.append(dict(level=level+1,cache_matches=True,transparent_hud_pixels=int(clear.sum()),scenery_preserved_behind_hud=True));r.close()
-# Controller navigation covers every frontend family, including Arcade DIP.
+# Controller navigation covers the title, Options and Debug menus.
 r=Runner(ROOT/'out/release/rom.bin');r.run(100)
 def tap(key):r.run(12,key);r.run(12)
 def cursor(label_x,name):
@@ -44,8 +44,8 @@ def cursor(label_x,name):
  assert right>=x+8 and right<label_x*8-1,(name,x,right,label_x)
  assert 0<=y<224,(name,'cursor offscreen')
  r.capture(f'v20-cursor-{name}.png');checks.append(dict(menu=name,gutter_pixels=label_x*8-right-1))
-cursor(13,'mode-picker');tap(32);tap(2);assert r.read('attract_running',1)==b'\1';tap(32);cursor(2,'dip')
-tap(1);tap(1);tap(16);tap(2);cursor(14,'home');tap(128);tap(8);cursor(2,'options');tap(1)
+cursor(14,'title');tap(8);cursor(21,'players-1p');tap(128);cursor(26,'players-2p');tap(1)
+tap(32);tap(32);tap(8);cursor(3,'options');tap(1)
 for key in (16,16,32,32,64,128,64,128):tap(key)
 tap(2);cursor(2,'debug')
 r.close()

@@ -97,6 +97,19 @@ typedef struct {
     u8 sound_count, sound_commands[16];
 } Game;
 extern Game game;
+/* Two-player games alternate as in the arcade: the turn passes after each lost life and
+   every player keeps a separate score, zenny, equipment, round and round state.
+   started and out are bit masks by player; the active player's score is game.score. */
+typedef struct {u8 count,current,started,out;u32 waiting_score;} Players;
+extern Players players;
+static inline void swap_bytes(u8 *a,u8 *b,u16 n){while(n--){u8 t=*a;*a++=*b;*b++=t;}}
+/* Each exchanges its life-persistent round state with the waiting player's copy. */
+u8 *world_swap(u8 *park);
+u8 *bonus_swap(u8 *park);
+u8 *pots_swap(u8 *park);
+u8 *container_swap(u8 *park);
+u8 *container_actor_swap(u8 *park);
+#define PARK_BYTES (2+1+96+9+16)
 /* Ordered commands emitted by native game logic, consumed once per update.
  * Bounded like the source 16-byte mailbox; source asynchronous contention is
  * not reproduced by this per-update buffer. */

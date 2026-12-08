@@ -186,3 +186,4 @@ u8 hidden_step(u16 slot) {
     }
     return 0;
 }
+u8 *world_swap(u8 *park){swap_bytes(&world_opened,park,1);swap_bytes(&taken,park+1,1);return park+2;}

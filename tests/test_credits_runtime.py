@@ -31,10 +31,11 @@ def centered(y,s):
   raw=bytes(vram[(tile*32+k)^1] for k in range(32))
   for row in range(8):actual[row].extend(n for byte in raw[row*4:row*4+4] for n in (byte>>4,byte&15))
  assert actual==expected,(y,s,'rendered pixels')
-centered(18,'HOME');centered(20,'ARCADE');centered(22,'CREDITS');r.capture('credits-opening-menu.png')
-# Up wraps directly to Credits; Start opens it without inserting a coin.
-tap(16);assert front()[2]==2
-tap(8);assert front()[1:4]==[7,2,0] and front()[4]==0
+centered(19,'PLAY');centered(21,'BOSS RUSH');centered(23,'OPTIONS');r.capture('credits-opening-menu.png')
+# Community Credits lives in Options; Start opens it without spending a credit.
+tap(32);tap(32);tap(8);assert front()[1]==2
+tap(16);tap(16);assert front()[3]==7
+tap(8);assert front()[1]==7 and front()[3]==0 and front()[4]==0
 for page in range(pages):
  assert front()[3]==page
  centered(2,'THANK YOU');centered(4,'PLAYTESTING AND COMMENTS')
@@ -49,17 +50,13 @@ tap(32);assert front()[3]==0
 tap(16);assert front()[3]==pages-1
 r.run(700);assert state(r).mode==0 and front()[1]==7,'Credits entered attract mode'
 for back in (8,2,1):
- tap(back);assert front()[1:3]==[0,2] and front()[4]==0
- centered(22,'CREDITS')
- tap(2);assert front()[1:4]==[7,2,0]
-tap(1);tap(32);assert front()[2]==0
-# Arcade remains the second entry and returns to its own selection.
-tap(32);tap(2);assert front()[0:2]==[0,1]
-tap(1);assert front()[1:3]==[0,1]
-# Also enter/leave after choosing Home; Start must work in either mode.
-tap(16);tap(8);assert front()[0:2]==[1,1]
-tap(1);tap(32);tap(32);tap(8);assert front()[0:2]==[1,7]
-tap(8);assert front()[0:3]==[1,0,2]
+ tap(back);assert front()[1]==2 and front()[3]==7 and front()[4]==0
+ tap(2);assert front()[1]==7 and front()[3]==0
+tap(1);tap(32);assert front()[1]==2 and front()[3]==8
+tap(2);assert front()[1:3]==[0,2]
+# PLAY still opens its player choice from the title after Options.
+tap(16);tap(16);tap(2);assert front()[1:3]==[0,0] and front()[5]==1
+tap(1);assert front()[1:3]==[0,0] and front()[5]==0
 r.close()
-report=dict(passed=True,names=len(names),pages=pages,rom_sha256=hashlib.sha256((ROOT/'out/release/rom.bin').read_bytes()).hexdigest(),scope='Controller navigation, all names rendered in VRAM, page wrap, stale text clearing, idle stability, all back buttons, no accidental coins, Arcade and Home return paths.')
+report=dict(passed=True,names=len(names),pages=pages,rom_sha256=hashlib.sha256((ROOT/'out/release/rom.bin').read_bytes()).hexdigest(),scope='Controller navigation, all names rendered in VRAM, page wrap, stale text clearing, idle stability, all back buttons, no accidental credit use, Options and title return paths.')
 (ROOT/'reports/credits-runtime-tests.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report))

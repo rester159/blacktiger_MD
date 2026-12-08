@@ -1,16 +1,16 @@
 # Black Tiger MD — source-only v1.9.2
 
-Arcade now opens into the original ranking/title/demo sequence. Its Top 5 and title header display SRAM-backed records; demo playback cannot earn scores, overwrite initials, or spend credits. Press Start to insert a coin, A to start, Up/Down for DIP switches, and B to return to the mode selector. Arcade returns to attract after game over (and after confirming qualifying initials).
+The title offers PLAY, BOSS RUSH and OPTIONS. Press A or Start on PLAY, choose 1P or 2P with Left/Right, then press A or Start to begin. Left alone, the title follows the arcade's attract timing: the gameplay demonstration, the original ranking screen with the PLAY table, then the Boss Rush table. Its Top 5 and title header display SRAM-backed records; demo playback cannot earn scores, overwrite initials, or spend credits. Any button returns to the title. There is no coin slot: a game starts with the CREDITS option (1–99 or FREE) and Start pauses.
 
 The attract presentation replays an observed original arcade cycle with native tiles and sprites, including the large logo over the gameplay demonstration. It preserves the captured frame sequence, scrolling and sprite positions; subsequent loops repeat that witnessed cycle. Mega Drive palette and sprite limits still apply. The cartridge does not execute the arcade CPU.
 
-The title displays the live SRAM high score. Select HIGH SCORES below Arcade/Home to view five saved records; Left/Right switches between independent Arcade, Home, and Boss Rush tables. Qualifying runs offer three-letter initials (Up/Down changes a letter, A advances or confirms, B returns to the previous letter). Existing v1.4–v1.6 high scores migrate automatically; interrupted saves can recover the previous record.
+The title displays the live SRAM high score. PLAY and Boss Rush keep independent five-record tables (the former Arcade and Home tables are merged into the PLAY table). Qualifying runs offer three-letter initials (Up/Down changes a letter, A advances or confirms, B returns to the previous letter); in a two-player game each player enters their own. Existing v1.4–v1.6 high scores migrate automatically; interrupted saves can recover the previous record.
 
-Enable battery/save RAM in your emulator. When moving to the v1.9.2 ROM filename, copy the previous battery save to the new filename so the emulator loads it. Options and DIP switches save to SRAM. Debug sessions do not enter the score tables.
+Enable battery/save RAM in your emulator. When moving to the v1.9.2 ROM filename, copy the previous battery save to the new filename so the emulator loads it. Options save to SRAM. Debug sessions do not enter the score tables.
 
-Shop prices follow the difficulty setting, as in the arcade (the Arcade DIP switch or the Home option). Normal (the default) charges weapons 200/1200/4800/12800 and armor 150/500/1200/2400; Easiest charges 100/1000/2400/9600 and 80/300/800/1600. Keys cost 30 and the antidote 150 at every difficulty. Items you already own are marked with the arcade's red X. Dialogue draws over overlapping world sprites. Chest trap flames draw in front of their chest.
+Shop prices follow the difficulty setting, as in the arcade (the DIFFICULTY option). Normal (the default) charges weapons 200/1200/4800/12800 and armor 150/500/1200/2400; Easiest charges 100/1000/2400/9600 and 80/300/800/1600. Keys cost 30 and the antidote 150 at every difficulty. Items you already own are marked with the arcade's red X. Dialogue draws over overlapping world sprites. Chest trap flames draw in front of their chest.
 
-Home Up/Down cycles through Play, Boss Rush, and Options. Ground acid blobs finish their death animation after a hit instead of returning as harmless moving ghosts.
+Two-player games alternate as in the arcade: the turn passes each time a life is lost, and each player keeps their own score, zenny, equipment, round and progress. Player 2 uses the second controller when one is connected. Ground acid blobs finish their death animation after a hit instead of returning as harmless moving ghosts.
 
 A native Sega Mega Drive/Genesis port built with SGDK. The cartridge runs native 68000 game logic; it does not emulate the arcade CPU.
 
@@ -21,7 +21,7 @@ A native Sega Mega Drive/Genesis port built with SGDK. The cartridge runs native
 Requirements:
 
 - Python 3 with support for the versions in `requirements.txt`.
-- SGDK with native `m68k-elf-gcc`, Make, and Java. The default SDK directory is `~/mars/m68k-elf`; override it with `GDK=/path/to/sgdk`.
+- SGDK with native `m68k-elf-gcc`, Make, and Java. The default SDK directory is `~/sgdk` (a link to `genesis ports/sgdk`; Homebrew `m68k-elf-gcc` on PATH); override it with `GDK=/path/to/sgdk`.
 - MAME with Lua/debugger support to generate the local source observations. Tested with MAME 0.288. Put `mame` on PATH or set `MAME=/absolute/path/to/mame`.
 - The exact 20-file arcade set listed in [assets/rom_manifest.json](assets/rom_manifest.json). Other revisions are rejected rather than silently producing incorrect data.
 
@@ -84,8 +84,8 @@ fixtures for exhaustive comparison with the packed maps. The ROM retains the
 
 - D-pad: move, crouch, and climb.
 - A: chain attack and dagger volley; release to attack again. B: jump.
-- Arcade menu: Start inserts a coin; A selects and spends a credit to play or continue.
-- Home: Start plays and pauses/resumes. Home also includes Boss Rush and options.
+- Title: Up/Down selects PLAY, BOSS RUSH or OPTIONS; A or Start confirms. On PLAY, Left/Right chooses 1P or 2P and B backs out.
+- In game: Start pauses/resumes; after the last life, Start continues while credits remain.
 - Shop: D-pad selects; A buys; B exits.
 
 ## Development checks

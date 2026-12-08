@@ -1,4 +1,4 @@
-"""Original display timeline, saved rankings, coin interruption and clean exits."""
+"""Source attract timeline behind the blended title: saved rankings, demonstration, table and clean exits."""
 import ctypes as C,gzip,hashlib,json,struct
 from test_runtime import ROOT,Runner,state,put
 rom=ROOT/'out/release/rom.bin';raw=gzip.decompress((ROOT/'reference/attract_oracle_frames.bin.gz').read_bytes())
@@ -22,9 +22,31 @@ def glyph(r,bank,c):
 def row(r,y):
  v=(C.c_ubyte*65536).in_dll(r.lib,'vram')
  return [(v[(0xc000+y*128+x*2)^1]<<8)|v[(0xc001+y*128+x*2)^1] for x in range(32)]
+def frame(r):return int.from_bytes(r.read('attract_frame'),'big')
+def idle(r):
+ # The untouched title stands in for the source prompt screen, then the demonstration takes over.
+ for _ in range(600):
+  r.run(1)
+  if r.read('frontend',2)[1]==1:return
+ raise AssertionError('Idle title did not reach the source demonstration')
+def ranking(r):
+ # After the demonstration the recording wraps to its ranking screen.
+ idle(r)
+ for _ in range(3200):
+  r.run(1)
+  if frame(r)==100:return
+ raise AssertionError('Demonstration did not reach the source ranking')
+def text(r,word):
+ # Any of the three source text palettes, anywhere in the prompt rows.
+ for y in range(12,25):
+  line=row(r,y)
+  for bank in (0,7,24):
+   want=[glyph(r,bank,c) for c in word]
+   if any(line[x:x+len(want)]==want for x in range(33-len(want))):return True
+ return False
 record=bytearray(b'BTL2'+struct.pack('>I',1))
-# The Arcade attract ranking now shows only Arcade records. Independent Home
-# and Boss Rush tables are verified by test_high_score_table_runtime.py.
+# The attract ranking shows the PLAY table. The Boss Rush table is verified by
+# test_high_score_table_runtime.py.
 entries=[(90000,b'ACE',0),(80000,b'BOB',0),(70000,b'CAT',0),(60000,b'DAN',0),(50000,b'EVE',0)]
 for score,name,mode in entries:record+=struct.pack('>I3sB',score,name,mode)
 h=2166136261
@@ -32,79 +54,87 @@ for b in record[4:48]:h=((h^b)*16777619)&0xffffffff
 record+=struct.pack('>I',h)
 saved=bytearray([255])*65536
 for i,b in enumerate(record):saved[(32+i)*2+1]=b
-r=boot(saved);tap(r,32);tap(r,2)
-check('Arcade enters attract without spending a credit',r.read('attract_running',1)==b'\1' and r.read('frontend',9)[4]==0)
+r=boot(saved);idle(r)
+check('Idle title enters the source demonstration without spending a credit',r.read('attract_running',1)==b'\1' and r.read('frontend',9)[4]==0 and 1338<=frame(r)<1368)
 sram=bytes(memory(r));records=r.read('high_scores',40);initial_game_score=state(r).score
-r.run(50)
-check('Saved high score appears in arcade header',row(r,1)[12:21]==[glyph(r,7,c) for c in '   900000'])
-for i,(score,name,_) in enumerate(entries):
- y=16+i*2
- # Source ranking layout (MAME boot capture): score with its appended zero ends at column 19,
- # column 20 stays blank and the initials occupy 21-23.
- check('Saved ranking '+str(i+1),row(r,y)[12:20]==[glyph(r,7,c) for c in str(score*10).rjust(8)] and row(r,y)[20]==glyph(r,0,' ') and row(r,y)[21:24]==[glyph(r,0,chr(c)) for c in name])
-r.capture('v15-attract-rankings.png')
-seen=set();blink=set();wrap=False;last=-1;samples=0
+seen=set();prompt=set();coin=False;done=False;wrapped=False;last=-1;demo_last=0;samples=0
 # Read the actual native replay state out of the shared title-only workspace.
-for _ in range(4300):
- r.run(1);frame=int.from_bytes(r.read('attract_frame'),'big')
- if last>frame:wrap=True;break
- last=frame
- if 650<=frame<=800:blink.add(bool(r.frame[152:160,80:184].any()))
- if frame%17 or r.read('attract_decoding',1)!=b'\0':continue
- source=raw[(frame+150)*5126:(frame+151)*5126]
+for _ in range(3600):
+ r.run(1);at=frame(r)
+ if r.read('frontend',2)[1]!=1:done=True;break
+ if at<last:
+  assert not wrapped,(at,last);wrapped=True;demo_last=last
+ last=at
+ if wrapped and at==100:
+  check('Saved high score appears in arcade header',row(r,1)[12:21]==[glyph(r,7,c) for c in '   900000'])
+  for i,(score,name,_) in enumerate(entries):
+   y=16+i*2
+   # Source ranking layout (MAME boot capture): score with its appended zero ends at column 19,
+   # column 20 stays blank and the initials occupy 21-23.
+   check('Saved ranking '+str(i+1),row(r,y)[12:20]==[glyph(r,7,c) for c in str(score*10).rjust(8)] and row(r,y)[20]==glyph(r,0,' ') and row(r,y)[21:24]==[glyph(r,0,chr(c)) for c in name])
+  r.capture('v15-attract-rankings.png')
+ if not wrapped and at>1400 and not at%4:prompt.add(text(r,'PRESS START'));coin|=text(r,'INSERT COIN')
+ if at%17 or r.read('attract_decoding',1)!=b'\0':continue
+ source=raw[(at+150)*5126:(at+151)*5126]
  display=r.read('sprite_slot_for_key',4096+3334)[4096:]
  sx,sy=struct.unpack('<HH',source[:4])
- assert struct.unpack('>HH',display[:4])==(sx&511,(sy+16)&255),(frame,'scroll')
- assert display[2822:]==(source[4614:5126] if not source[5]&4 else bytes(512)),(frame,'sprites')
- samples+=1;seen.add(bool(display[5] and frame>1367))
- if 1800<=frame<1820:r.capture('v15-attract-demo.png')
- if 3600<=frame<3620:r.capture('v15-attract-demo-late.png')
-check('Complete source timeline and loop',wrap and samples>200 and seen=={False,True})
-check('Original INSERT COIN prompt flashes',blink=={False,True})
+ assert struct.unpack('>HH',display[:4])==(sx&511,(sy+16)&255),(at,'scroll')
+ assert display[2822:]==(source[4614:5126] if not source[5]&4 else bytes(512)),(at,'sprites')
+ assert r.read('high_scores',40)==records,(at,'records')
+ samples+=1;seen.add(bool(display[5] and at>1367))
+ if not wrapped and 1800<=at<1820:r.capture('v15-attract-demo.png')
+ if not wrapped and 3600<=at<3620:r.capture('v15-attract-demo-late.png')
+check('Source demonstration plays to the end of the recording',done and demo_last>=4000 and samples>150 and seen=={False,True})
+check('Recording wraps to the source ranking for one ranking period',wrapped and 415<=last<=420)
+check('Demonstration prompt flashes PRESS START and never asks for a coin',prompt=={False,True} and not coin)
 check('Attract clock does not discard source ticks',int.from_bytes(r.read('pacing_discarded_ticks',4),'big')==0)
-check('Demo never changes records, score, credits or SRAM',bytes(memory(r))==sram and r.read('high_scores',40)==records and state(r).score==initial_game_score and r.read('frontend',9)[4]==0)
-# Interrupt during gameplay rather than only at the initial ranking screen.
+check('Demo never changes records, score, credits or SRAM',bytes(memory(r))==sram and state(r).score==initial_game_score and r.read('frontend',9)[4]==0)
+check('Boss Rush table follows the PLAY ranking',r.read('frontend',2)[1]==5 and r.read('high_score_mode',1)==b'\2')
+r.run(300);check('Table holds for one source ranking period',r.read('frontend',2)[1]==5)
+r.run(130);check('Table returns to the title with PLAY selected',r.read('frontend',3)[1:3]==b'\0\0' and state(r).mode==0)
+idle(r);check('Loop repeats from the title',r.read('attract_running',1)==b'\1' and 1338<=frame(r)<1368)
+# Interrupt during gameplay rather than only at the start of the replay.
 r.run(1700);r.run(24,8)
-check('Coin interrupts demonstration and keeps one credit',r.read('attract_credit',1)==b'\1' and r.read('frontend',9)[4]==1)
-check('Original coin sound plays',r.read('music_command',1)==b'\x20')
-r.capture('v15-attract-credit.png');r.run(100,8)
-check('Held Start does not add repeat coins',r.read('frontend',9)[4]==1)
-r.run(8);tap(r,2)
-check('A spends one credit and starts original introduction',state(r).mode==9 and r.read('frontend',9)[4]==0 and r.read('attract_running',1)==b'\0')
-r.run(40);tap(r,2);r.run(20)
+check('Start leaves the demonstration for the title without starting',r.read('frontend',3)[1:3]==b'\0\0' and state(r).mode==0 and r.read('frontend',9)[4]==0 and r.read('frontend',9)[5]==0)
+r.capture('v21-attract-interrupted.png');r.run(100,8)
+check('Held Start does not repeat',state(r).mode==0 and r.read('frontend',9)[5]==0)
+r.run(8);tap(r,8);tap(r,8)
+check('Start twice spends one credit and starts original introduction',state(r).mode==9 and r.read('frontend',9)[4]==2 and r.read('attract_running',1)==b'\0')
+r.skip_intro();r.run(20)
 check('Gameplay renderer restored after replay workspace reuse',state(r).mode==1 and int.from_bytes(r.read('video_cache_faults'),'big')==0)
-# A real completed Arcade run records initials, then automatically resumes attract.
-game=state(r);game.score=95000;game.mode=2;put(r,game);r.run(10)
-game=state(r);game.mode=7;game.previous_input=0;put(r,game)
-r.write('game_over',0,struct.pack('>HBB',1,2,0));r.run(20)
-check('Qualifying Arcade run opens initials entry',r.read('frontend',2)[1]==6)
+# A real completed run records initials, then shows its table.
+def finish(r,score):
+ game=state(r);game.score=score;game.mode=2;put(r,game);r.run(10)
+ game=state(r);game.mode=7;game.previous_input=0;put(r,game)
+ r.write('game_over',0,struct.pack('>HBB',1,2,0));r.run(20)
+finish(r,95000)
+check('Qualifying run opens initials entry',r.read('frontend',2)[1]==6)
 for _ in range(3):tap(r,2)
 r.run(20)
-check('Confirmed Arcade initials return to attract',r.read('frontend',2)==b'\0\1' and r.read('attract_running',1)==b'\1' and r.read('high_scores',8)==struct.pack('>I3sB',95000,b'AAA',0))
-new_save=bytes(memory(r));r.close();r=boot(new_save);tap(r,32);tap(r,2);r.run(50)
-check('New Arcade initials persist after restart',row(r,16)[21:24]==[glyph(r,0,c) for c in 'AAA'] and int.from_bytes(r.read('high_score',4),'big')==95000)
-r.close();r=boot(sram);tap(r,32);tap(r,2);r.run(50)
+check('Confirmed initials show the PLAY table',r.read('frontend',2)[1]==5 and r.read('high_score_mode',1)==b'\0' and r.read('high_scores',8)==struct.pack('>I3sB',95000,b'AAA',0))
+new_save=bytes(memory(r));r.close();r=boot(new_save);ranking(r)
+check('New initials persist after restart',row(r,16)[21:24]==[glyph(r,0,c) for c in 'AAA'] and int.from_bytes(r.read('high_score',4),'big')==95000)
+r.close();r=boot(sram);ranking(r)
 check('Power cycle preserves scores in attract rankings',r.read('high_scores',40)==records and row(r,16)[21:24]==[glyph(r,0,c) for c in 'ACE'])
-tap(r,32);check('Down opens DIP switches',r.read('frontend',2)==b'\0\2' and r.read('attract_running',1)==b'\0')
-tap(r,1);check('B returns from DIP to attract',r.read('attract_running',1)==b'\1')
-tap(r,1);check('B exits attract to mode selector',r.read('frontend',2)[1]==0 and r.read('attract_running',1)==b'\0')
-tap(r,16);tap(r,2);tap(r,8);r.skip_intro();r.run(20)
-check('Home remains playable after attract and DIP exits',state(r).mode==1 and int.from_bytes(r.read('video_cache_faults'),'big')==0)
+tap(r,1);check('B exits attract to the title with PLAY selected',r.read('frontend',3)[1:3]==b'\0\0' and state(r).mode==0)
+tap(r,8);tap(r,8);r.skip_intro();r.run(20)
+check('Play starts cleanly after leaving attract',state(r).mode==1 and int.from_bytes(r.read('video_cache_faults'),'big')==0)
 r.close()
 # v1.9.7 report: a fresh table showed 200000 and lost every other default after one entry.
-r=boot();tap(r,32);tap(r,2);r.run(50)
+r=boot();ranking(r)
 check('Fresh ranking keeps the arcade 20000 default',int.from_bytes(r.read('high_score',4),'big')==2000 and row(r,1)[12:21]==[glyph(r,7,c) for c in '    20000'])
 defaults=[(2000,b'IMO'),(1800,b'MKP'),(1600,b'M.H'),(1400,b'Y.K'),(1200,b'Y.F')]
 check('Fresh ranking holds all five arcade defaults',r.read('high_scores',40)==b''.join(struct.pack('>I3sB',s,n,0) for s,n in defaults))
-r.run(1700);r.run(24,8);r.run(8);tap(r,2);r.run(40);tap(r,2);r.run(20)
-game=state(r);game.score=1700;game.mode=2;put(r,game);r.run(10)
-game=state(r);game.mode=7;game.previous_input=0;put(r,game)
-r.write('game_over',0,struct.pack('>HBB',1,2,0));r.run(20)
-check('Mid-table Arcade score opens initials entry',r.read('frontend',2)[1]==6)
+tap(r,1);tap(r,8);tap(r,8);r.skip_intro();r.run(20)
+finish(r,1700)
+check('Mid-table score opens initials entry',r.read('frontend',2)[1]==6)
 for _ in range(3):tap(r,2)
 r.run(20)
+check('Table after initials keeps the remaining defaults',r.read('high_scores',40)==b''.join(struct.pack('>I3sB',s,n,0) for s,n in [(2000,b'IMO'),(1800,b'MKP'),(1700,b'AAA'),(1600,b'M.H'),(1400,b'Y.K')]))
+r.capture('v198-attract-defaults-after-entry.png')
+tap(r,1);ranking(r)
 expected=[(2000,'IMO'),(1800,'MKP'),(1700,'AAA'),(1600,'M.H'),(1400,'Y.K')]
 check('Ranking after initials keeps the remaining defaults',all(row(r,16+i*2)[12:20]==[glyph(r,7,c) for c in str(s*10).rjust(8)] and row(r,16+i*2)[21:24]==[glyph(r,0,c) for c in n] for i,(s,n) in enumerate(expected)))
-r.capture('v198-attract-defaults-after-entry.png');r.close()
+r.capture('v21-attract-ranking-after-entry.png');r.close()
 report=dict(passed=True,checks=checks,source_frame_samples=samples,rom_sha256=hashlib.sha256(rom.read_bytes()).hexdigest(),scope=__doc__+' RGB333/palette and sprite-limit adaptation; original observed demo replay, not a second gameplay engine.')
 (ROOT/'reports/attract-runtime-tests.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report))

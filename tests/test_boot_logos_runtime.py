@@ -41,7 +41,7 @@ for held in (False,True):
  r.audio_capture=None
  r.run(60)
  assert r.read('boot_done',1)==b'\1' and state(r).mode==0
- assert r.read('frontend',2)==b'\0\0','startup selected a menu item'
+ assert r.read('frontend',3)==b'\1\0\0','startup left the title on PLAY'
  r.run(4,2);r.run(4);r.run(4,8);r.run(4);r.run(4,2);r.run(20)
  assert state(r).mode==9,'Original Black Tiger game intro missing'
  if not held:

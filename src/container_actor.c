@@ -113,3 +113,4 @@ void container_traps_screen_attack(void) {
 const AnimFrame *container_trap_frame(u16 slot) {
  ContainerTrap *t=&container_traps[slot];return t->active && t->animation.remaining?animation_current(&t->animation,container_segments[t->segment].clip):0;
 }
+u8 *container_actor_swap(u8 *park){swap_bytes(container_opened,park,8);swap_bytes(container_collected,park+8,8);return park+16;}

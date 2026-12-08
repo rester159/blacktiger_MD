@@ -168,8 +168,63 @@ void game_bonus_transition(void) {
  game.cam_x=(u16)(PX(game.p.x)-112);
  game.cam_y=arcade_camera_y();
 }
+Players players;
+/* The waiting player's state. Work RAM is nearly full (SGDK's startup heap needs what
+   is left), so it lives in the score-table scratch buffer, which is idle during a game.
+   Only the "gone for good" bit of each spawn row outlives a restart, hence one bit each. */
+typedef struct {
+    u32 score;
+    u16 coins,cam_x,cam_y;
+    u8 round,lives,weapon,max_hp,keys,antidotes,spawned[20],modules[PARK_BYTES];
+} Parked;
+#define parked (*(Parked*)high_score_scratch())
+static void park_swap(void) {
+    u8 hp=progress_max_hp;
+#define SWAP(live,kept) swap_bytes((u8*)&(live),(u8*)&(kept),sizeof(kept))
+    SWAP(game.score,parked.score);SWAP(game.coins,parked.coins);
+    SWAP(game.cam_x,parked.cam_x);SWAP(game.cam_y,parked.cam_y);
+    SWAP(game.round,parked.round);SWAP(game.p.lives,parked.lives);SWAP(game.p.weapon,parked.weapon);
+    SWAP(container_keys,parked.keys);SWAP(shop_antidotes,parked.antidotes);
+#undef SWAP
+    {
+        u8 bits[20];u16 i;
+        for(i=0;i<20;i++)bits[i]=0;
+        for(i=0;i<160;i++)if(game.spawned[i]&2)bits[i>>3]|=1<<(i&7);
+        for(i=0;i<160;i++)game.spawned[i]=(parked.spawned[i>>3]>>(i&7))&1?2:0;
+        for(i=0;i<20;i++)parked.spawned[i]=bits[i];
+    }
+    progress_max_hp=parked.max_hp;parked.max_hp=hp;
+    container_actor_swap(container_swap(pots_swap(bonus_swap(world_swap(parked.modules)))));
+}
+/* The waiting player takes over: a first turn starts Round 1 fresh, a later one
+   resumes at that player's checkpoint with their own round state. */
+static void switch_player(void) {
+    u8 next=players.current^1;
+    players.waiting_score=game.score;
+    park_swap();
+    players.current=next;
+    ending_reset();
+    game.p.armor=progress_initial_armor;shop_poison=0;status_reverse=0;
+    if(!(players.started&(1<<next))) {
+        players.started|=1<<next;
+        game.score=0;game.coins=progress_initial_coins;
+        game.p.lives=frontend_lives();game.p.weapon=1;
+        progress_new();container_new();container_keys=0;shop_antidotes=0;
+        restart_pending=0;game_round(0);
+    } else {
+        loaded_round=game.round;restart_pending=1;game_round(game.round);restart_pending=0;
+    }
+}
+/* The active player's game is over for good. The other player, if still in, plays on. */
+static void player_finished(void) {
+    game_over_reset();
+    players.out|=1<<players.current;
+    if(players.count==2 && !(players.out&(2>>players.current))){switch_player();return;}
+    game.mode=TITLE;frontend_return();
+}
 void game_new(void) {
     high_score_begin();
+    players=(Players){.count=1,.started=1};
     frontend.debug_active=0;
     ending_reset();boss_rush=(BossRush){0};
     restart_pending=0;loaded_round=255;
@@ -181,10 +236,10 @@ void game_new(void) {
     progress_new();
     game.coins=progress_initial_coins;
     game.p.lives = frontend_lives();
-    combat_difficulty=settings[frontend.mode].difficulty;
+    combat_difficulty=settings.difficulty;
     /* Fixed 12E8 derives the shop table index (E022) from the same DIP difficulty bits:
        Easiest=0 .. Normal=4 .. Hardest=7. Home Options use the same scale. */
-    shop_difficulty=settings[frontend.mode].difficulty;
+    shop_difficulty=settings.difficulty;
     game.p.armor = progress_initial_armor;
     game.p.weapon = 1;
     game_round(0);
@@ -378,7 +433,7 @@ static void player_step(u16 in, u16 pressed) {
      * Normalize X so the same physical ledge works across horizontal laps. */
     {
         u16 ledge_x=(u16)PX(p->x)&2047;
-        player_motion_jump_assist=frontend.mode && frontend.level7_jump_assist &&
+        player_motion_jump_assist=settings.jump_assist &&
             game.round==6 && !boss_rush.active && ledge_x>=232 && ledge_x<=272 &&
             PX(p->y)==288 && !player_motion.jumping && !player_motion.falling &&
             !player_motion.ladder && (raw&32) && (raw&3)==(status_reverse?2:1);
@@ -917,24 +972,15 @@ static void game_tick_step(u16 input) {
     game.sound = 0;
     game.frame++;
     loot_random_tick();
-    frontend_coin(pressed);
     if (game.mode == TITLE) {
         u8 start=frontend_step(pressed);
         attract_step();
         if(start){
             attract_reset();game_new();game.previous_input=input;
+            if(start==1)players.count=frontend.players;
             if(start==2){boss_rush.active=1;progress_max_hp=4;game_round(7);game.previous_input=input;}else if(start==3){frontend.debug_active=1;game.p.exploration=frontend.debug_invincible;game_round(frontend.level);game.previous_input=input;}else intro_start();
         }
         return;
-    }
-    /* Arcade Start belongs exclusively to the coin slot. A substitutes for
-       the cabinet start input in the introduction and continue handler. */
-    if(!frontend.mode){
-        input&=~IN_START;pressed&=~IN_START;
-        if(game.mode==INTRO || game.mode==GAMEOVER){
-            if(input&IN_ATTACK)input|=IN_START;
-            if(pressed&IN_ATTACK)pressed|=IN_START;
-        }
     }
     if(game.mode==INTRO){if(intro_step(pressed)){game.frame=0;game_round(0);game.previous_input=input;}return;}
     if (game.mode == PAUSED) {
@@ -972,7 +1018,8 @@ static void game_tick_step(u16 input) {
         else {
             p->armor=progress_initial_armor;shop_poison=0;status_reverse=0;
             if(p->lives && !(frontend.debug_active && frontend.debug_lives))p->lives--;
-            if(p->lives) {restart_pending=1;game_round(game.round);restart_pending=0;}
+            if(p->lives && players.count==2 && !(players.out&(2>>players.current)))switch_player();
+            else if(p->lives) {restart_pending=1;game_round(game.round);restart_pending=0;}
             else {game.mode=GAMEOVER;game_over_start();}
         }
         return;
@@ -999,8 +1046,8 @@ static void game_tick_step(u16 input) {
         u8 action;
         if(!game_over.phase)game_over_start();
         if(game_over.phase==1 && game_over.remaining==1 &&
-           (ending.complete || !settings[frontend.mode].continues || (frontend.mode==1 && !frontend.credits))) {
-            game_over_reset();game.mode=TITLE;frontend_return();return;
+           (ending.complete || !settings.continues || !frontend.credits)) {
+            player_finished();return;
         }
         action=game_over_step(frontend_continue()?input:(input&~IN_START));
         if(action==1) {
@@ -1008,7 +1055,7 @@ static void game_tick_step(u16 input) {
             restart_pending=1;game_round(game.round);restart_pending=0;
             game.previous_input=input;
         } else if(action==2) {
-            game_over_reset();game.mode=TITLE;frontend_return();
+            player_finished();
         }
         return;
     }

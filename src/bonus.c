@@ -61,3 +61,4 @@ u8 bonus_collision(u16 cell,u8 original){
  const BonusPatch *p;if(!bonus_rows[cell>>(rounds[game.round].width==2048?7:6)])return original;
  p=patch(cell);return p?p->collision[bonus_entered*2+bonus_phases[p->bank]]:original;
 }
+u8 *bonus_swap(u8 *park){swap_bytes(&bonus_consumed,park,1);return park+1;}

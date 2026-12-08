@@ -9,8 +9,10 @@ u8 high_score_defaults_intact(void);
 const HighScoreEntry *high_score_table(u8 mode);
 extern HighScoreEntry high_scores[HIGH_SCORE_COUNT];
 extern u8 high_score_pending,high_score_cursor;
-extern u8 high_score_mode;
+extern u8 high_score_mode,high_score_player;
 void high_score_init(void);
+/* 264 bytes that only table loads and saves use, which never run during a game. */
+u8 *high_score_scratch(void);
 void high_score_save(void);
 void high_score_begin(void);
 void high_score_finish(void);

@@ -1,17 +1,15 @@
-"""Home Debug level selection through controller input, with fresh-run state."""
+"""Debug level selection through controller input, with fresh-run state."""
 import hashlib,json,struct
 from test_runtime import ROOT,Runner,state,put
 checks=[]
 for level in range(8):
  r=Runner(ROOT/'out/release/rom.bin');r.run(100)
  def tap(key):r.run(8,key);r.run(8)
- tap(8)
  for key in (16,16,32,32,64,128,64,128):tap(key)
  tap(8)
  assert r.read('frontend',2)==bytes([1,4])
- assert r.read('frontend',5)[4]==3
  if level==0:
-  tap(1);assert r.read('frontend',3)==bytes([1,1,3]);tap(2)
+  tap(1);assert r.read('frontend',3)==bytes([1,0,3]);tap(2)
   tap(16);assert r.read('frontend',14)[13]==12
   tap(32);assert r.read('frontend',14)[13]==0
  tap(32);tap(32)
@@ -78,10 +76,10 @@ for effect_kind in ('poison','reverse'):
  assert r.read('shop_poison',1)==r.read('status_reverse',1)==r.read('status_gate',1)==b'\0',effect_kind
  assert r.read('shop_antidotes',1)==b'\x01',(effect_kind,'consumed antidote')
 s=state(r)
-# Return to the actual Arcade menu and start a new run: exploration must reset.
-s.mode=0;put(r,s);r.write('frontend',0,bytes([0,1,0]));r.run(30)
-r.run(8,8);r.run(8);r.run(8,2);r.run(30)
-assert not state(r).p.exploration,'exploration leaked into Arcade'
+# Return to the title and start an ordinary game: exploration must reset.
+s.mode=0;s.previous_input=0;put(r,s);r.write('frontend',0,bytes([1,0,0]));r.run(30)
+r.run(8,8);r.run(8);r.run(8,8);r.run(30)
+assert state(r).mode==9 and not state(r).p.exploration,'exploration leaked into Play'
 r.close()
 report=dict(passed=True,rom_sha256=hashlib.sha256((ROOT/'out/release/rom.bin').read_bytes()).hexdigest(),checks=checks,session_protection_restored=True,status_immunity=True,damage_immunity=True,hazard_immunity=True,pit_recovery=True,arcade_reset=True,cancel_without_spending=True,wrap_and_column_navigation=True)
 (ROOT/'reports/level-select-runtime-tests.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report))

@@ -54,7 +54,7 @@ void shop_video_frame(void){
  ui_shop_cursor(selection);
  label(2,15,"                            ");label(2,16,"                            ");
  label(3,15,names[item]);
- label(3,16,result==1?"THANK YOU!":result==2?"NOT ENOUGH ZENNY":result==3?"ALREADY EQUIPPED":result==4?"CANNOT CARRY MORE":(frontend.mode?"A BUY   B / START EXIT":"A BUY   B EXIT"));
+ label(3,16,result==1?"THANK YOU!":result==2?"NOT ENOUGH ZENNY":result==3?"ALREADY EQUIPPED":result==4?"CANNOT CARRY MORE":"A BUY   B / START EXIT");
 }
 
 /* Original six-sprite blue frame, fixed 6828 and position table 6E45. */

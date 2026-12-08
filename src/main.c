@@ -96,6 +96,10 @@ int main(bool hardReset) {
             pal_phase%=5;
         }
         u16 joy = JOY_readJoypad(JOY_1), in = 0;
+        /* Either pad works the menus. In a two-player game player 2 plays on pad 2;
+           with no second pad connected both players share pad 1. */
+        if(game.mode==TITLE)joy|=JOY_readJoypad(JOY_2);
+        else if(players.count==2 && players.current && JOY_getPortType(PORT_2)==PORT_TYPE_PAD)joy=JOY_readJoypad(JOY_2);
         if (joy & BUTTON_LEFT)
             in |= IN_LEFT;
         if (joy & BUTTON_RIGHT)

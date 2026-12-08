@@ -1,3 +1,26 @@
+# v2.1 — release BIN
+
+Arcade and Home blended into one game, from the user's menu spec and the WHC playtest report (29 Nov 2026):
+- **Title:** wordmark with the MD mark; PLAY / BOSS RUSH / OPTIONS centred below (DEBUG after the code, entered on the title). A or Start on PLAY shows 1P and 2P beside it: Left/Right choose, A/Start begins, any other button closes. Version bottom-left; CREDIT n or FREE PLAY bottom-right.
+- **Coins removed:** no coin slot and no COINAGE option. A game starts with the CREDITS option (1–99, FREE = 0) and spends one; Start pauses; LV7 JUMP applies to every game. `frontend_coin` and `attract_credit` are gone.
+- **Attract:** user order: demonstration, PLAY ranking, BOSS RUSH ranking. The idle title stands in for the source's 422-update GAME OVER / INSERT COIN screen while the replay decodes ahead behind it (four records an update) to update 1338, half a second before the demonstration. The demonstration then plays to the end of the 4035-update recording, the recording wraps to its own ranking screen (updates 0–420, drawn from the PLAY table), the Boss Rush table follows for 420 updates, then the title. The demonstration prompt reads PRESS START instead of INSERT COIN. Any button returns to the title.
+- **Title layout:** the list starts one text row lower (rows 19/21/23; 18–24 with DEBUG), so it sits 16 pixels below the logo's last line and 16 above the copyright row (8 and 8 with DEBUG).
+- **Two players (alternating, arcade style):** the turn passes on each lost life; each player keeps score, zenny, weapon, vitality, keys, antidotes, lives, round, camera and the round's opened/collected state. Player 2 reads controller 2 when a pad is connected, otherwise both share controller 1. When one player's game is over the other plays on; each qualifying player enters initials. One credit starts a 2P game and continues come from the shared pool. Boss Rush and Debug are 1P.
+- **Score tables:** table 0 is PLAY (the old Arcade and Home tables merged at boot, best five); table 2 is BOSS RUSH.
+- **Options:** one shared `GameSettings settings`. Rows: LIVES, DIFFICULTY (1 EASIEST…5 NORMAL…8 HARDEST), CONTINUE, CREDITS, LV7 JUMP, MUSIC, SOUND FX, COMMUNITY CREDITS, BACK, with a two-line help text (BT-02). Free play never spends credits (BT-05).
+- **SRAM:** 18-byte settings record (magic BTSD) in the same 512/544 slots. v2.0.1 BTSC records migrate: Home values become the settings; the Arcade coinage byte is kept but unused. The old validator compared Home coinage with 2 and credits with 99, so shipped builds discarded most of their own saves; the migration accepts every value they could write.
+- **Not changed:** BT-07's respawn option. A lost life already restarts at the source checkpoint grid (`checkpoint_lookup`). BT-01 (four-sword boss), BT-03 (50 Hz scrolling) and BT-04 (Easy first boss) are not investigated in this release.
+
+RAM ceiling: work RAM is nearly full. SGDK's startup heap needs about 12.5 KB between `_bend` and the stack; `_bend` 0xFFC49A (this build) boots, 0xFFC5CE hung before the boot logos. The waiting player's state is therefore parked in `high_score_scratch()` (the SRAM table buffer, idle during a game; `table_save()` is skipped while a 2P game is running). Check `_bend` in `out/release/symbol.txt` after adding any static data.
+
+Toolchain: `~/mars/m68k-elf` is gone. Built with `~/sgdk` → `genesis ports/sgdk` (SGDK 2.12 rebuild, Homebrew m68k-elf-gcc 16.1). The Makefile defaults to it and takes libgcc from the PATH compiler. Rebuilding v2.0.1 with it gives the shipped BIN byte for byte (c4e7027b…). `~/.zprofile` still exports GDK=~/mars/m68k-elf, so pass `GDK=~/sgdk`.
+
+Validation:
+- 203 of the 204 Makefile test commands pass on the final ROM. Menu tests follow the new flow; `tests/test_two_player_runtime.py` (turns, per-player state, controller 2, game over and initials per player) and `tests/test_options_save_runtime.py` are new and required by strict packaging. `tests/test_arcade_coin_runtime.py` is removed with the coin slot.
+- Not run: `prepare_source_data --all` (it hit the fixed 300 s crawler MAME oracle timeout under load earlier today; it only regenerates unchanged arcade references).
+- Strict packaging passes. BIN: `dist/blacktiger_MD_v2.1.bin`, SHA-256 `e6ab1ff9ed06c575c38b6a1ab96a70b7860e22fcb053c52c5dbca3e76a4c7c72`. Not committed, not published.
+- Not checked: the 2P turn rules and per-player round state against a MAME two-player game; controller-2 detection on hardware. No physical hardware test. Notes: [v2.1](docs/v2.1.md).
+
 # v2.0.1 — release BIN
 
 Fixes the v2.0 hardware black screens (PRETTY MAZE, Mega Sg; ROBOT-RANDOM, Genesis Model 3 VA1). Located with public test builds A–G:

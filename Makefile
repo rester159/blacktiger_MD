@@ -1,10 +1,10 @@
 JAVA ?= $(or $(wildcard /opt/homebrew/opt/openjdk/bin/java),java)
-GDK ?= $(HOME)/mars/m68k-elf
+GDK ?= $(HOME)/sgdk
 .DEFAULT_GOAL := all
 .PHONY: all assets check-rom test references clean
 all: check-rom
 	$(MAKE) assets
-	$(MAKE) -f $(GDK)/makefile.gen JAVA=$(JAVA) LIBGCC="$(shell $(GDK)/bin/m68k-elf-gcc -m68000 -print-libgcc-file-name) -Wl,--wrap=_reset_entry"
+	$(MAKE) -f $(GDK)/makefile.gen JAVA=$(JAVA) LIBGCC="$(shell $(or $(wildcard $(GDK)/bin/m68k-elf-gcc),m68k-elf-gcc) -m68000 -print-libgcc-file-name) -Wl,--wrap=_reset_entry"
 	python3 tools/finalize_rom.py out/release/rom.bin
 check-rom:
 	@python3 tools/arcade_source.py
@@ -26,7 +26,6 @@ test: all
 	.venv/bin/python tests/test_menu_shop_poison_runtime.py
 	.venv/bin/python tests/test_dragon_colors_runtime.py
 	.venv/bin/python tests/test_attract_runtime.py
-	.venv/bin/python tests/test_arcade_coin_runtime.py
 	.venv/bin/python tests/test_review_fixes_runtime.py
 	.venv/bin/python tests/test_cadence_stats.py
 	.venv/bin/python tests/test_animation_step.py
@@ -65,6 +64,8 @@ test: all
 	.venv/bin/python tests/test_hud_runtime.py
 	.venv/bin/python tests/test_settings_runtime.py
 	.venv/bin/python tests/test_frontend_runtime.py
+	.venv/bin/python tests/test_options_save_runtime.py
+	.venv/bin/python tests/test_two_player_runtime.py
 	.venv/bin/python tests/test_credits_runtime.py
 	.venv/bin/python tests/test_high_score_runtime.py
 	.venv/bin/python tests/test_high_score_table_runtime.py

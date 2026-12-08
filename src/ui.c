@@ -12,7 +12,7 @@
 #include "arena_video.h"
 #include <genesis.h>
 #include "ui_data.inc"
-static u8 title_ready,title_page=255,title_revision=255,title_message=255,title_coin_phase=255;
+static u8 title_ready,title_page=255,title_revision=255,title_message=255;
 static u32 title_high_score;
 static u16 hud_previous[256];
 static u8 hud_invalid=1;
@@ -23,7 +23,7 @@ static u8 hud_fps_visible;
 static u16 hud_fps;
 static u32 hud_score;
 static u16 hud_coins,hud_time;
-static u8 hud_boss_present,hud_boss_fill,hud_boss_stage,hud_credit=255,hud_arcade=255;
+static u8 hud_boss_present,hud_boss_fill,hud_boss_stage;
 static u8 hud_hp,hud_max_hp,hud_weapon,hud_armor,hud_keys,hud_antidotes;
 #include "hud_data.inc"
 static void draw(const char *s,u16 x,u16 y){VDP_drawTextEx(BG_A,s,TILE_ATTR(PAL3,TRUE,FALSE,FALSE),x,y,DMA_QUEUE);}
@@ -95,6 +95,8 @@ void ui_bonus_ready(void){
 void ui_ready(u8 round,u8 lives){
  VDP_loadTileData(ready_patterns,READY_BASE,READY_TILES,DMA);
  ready_row(0,ready_text0);ready_row(1,ready_text1);
+ /* READY PLAYER n: the last cell of the source row is the player digit. */
+ if(players.current)VDP_setTileMapXY(BG_A,ready_digits[2],arena_video_text_x(ready_rows[3]+13,ready_rows[4]),ready_rows[4]);
  ready_row(lives>=2?3:2,lives>=2?ready_text3:ready_text2);
  ready_digit(0,round+1);ready_digit(1,lives);
 }
@@ -143,17 +145,23 @@ void ui_hud(void){
    fps_refresh=now;fps_presentations=frames;
   }
  }
- if(!hud_invalid && hud_credit==frontend.credits && hud_arcade==frontend.mode && hud_boss_present==boss_visible && hud_boss_fill==boss_fill && hud_boss_stage==boss_stage && hud_fps_visible==fps_visible && (!fps_visible || hud_fps==debug_fps) && hud_score==game.score && hud_coins==game.coins && hud_time==game.time &&
+ if(!hud_invalid && hud_boss_present==boss_visible && hud_boss_fill==boss_fill && hud_boss_stage==boss_stage && hud_fps_visible==fps_visible && (!fps_visible || hud_fps==debug_fps) && hud_score==game.score && hud_coins==game.coins && hud_time==game.time &&
     hud_hp==hp && hud_max_hp==max_hp && hud_weapon==game.p.weapon && hud_armor==game.p.armor &&
     hud_keys==container_keys && hud_antidotes==shop_antidotes)return;
- hud_credit=frontend.credits;hud_arcade=frontend.mode;
  hud_boss_present=boss_visible;hud_boss_fill=boss_fill;hud_boss_stage=boss_stage;
  hud_fps_visible=fps_visible;hud_fps=debug_fps;
  hud_score=game.score;hud_coins=game.coins;hud_time=game.time;hud_hp=hp;hud_max_hp=max_hp;
  hud_weapon=game.p.weapon;hud_armor=game.p.armor;hud_keys=container_keys;hud_antidotes=shop_antidotes;
  if(game.score>high_score)high_score=game.score;
  memcpy(map,arcade_hud_map,5*64);memcpy(map+160,arcade_hud_map+25*32,3*64);
- hud_number(map+32,progress_display_score(game.score),9,1,1);hud_number(map+32+11,progress_display_score(high_score),9,1,1);
+ hud_number(map+32+11,progress_display_score(high_score),9,1,1);
+ if(players.count==2){
+  /* 1UP stays on the left and 2UP on the right; the waiting player's score is the stored one.
+     A turn change reloads the round, which redraws the whole HUD. */
+  map[22]=arcade_hud_digits[2];map[23]=map[2];map[24]=map[3];
+  hud_number(map+32,progress_display_score(players.current?players.waiting_score:game.score),9,1,1);
+  hud_number(map+32+22,progress_display_score(players.current?game.score:players.waiting_score),9,1,1);
+ }else hud_number(map+32,progress_display_score(game.score),9,1,1);
  hud_number(map+3*32+1,game.time/60,1,0,0);hud_number(map+3*32+3,game.time%60,2,0,0);
  for(i=0;i<10;i++)map[3*32+7+i]=0;
  /* Source F3B6 slots stay visible; slots above F40E use the empty 82/83 glyphs in their slot color. */
@@ -201,24 +209,55 @@ static void title_load(void){
  VDP_setEnable(TRUE);SYS_enableInts();title_ready=1;title_page=255;
 }
 void ui_attract_version(void){VDP_loadTileData(title_version_tiles,1277,3,DMA);}
+static const char *const option_labels[]={"LIVES","DIFFICULTY","CONTINUE","CREDITS","LV7 JUMP","MUSIC","SOUND FX","COMMUNITY CREDITS","BACK"};
+static const char *const option_help[][2]={
+ {"LIVES AT THE START OF A GAME","AND AFTER EACH CONTINUE"},
+ {"ENEMY DAMAGE AND SHOP PRICES","ARCADE DEFAULT IS 5 NORMAL"},
+ {"YES OFFERS A CONTINUE AT","GAME OVER WHILE CREDITS REMAIN"},
+ {"CREDITS FOR EACH GAME","FREE: UNLIMITED CONTINUES"},
+ {"ASSIST HELPS THE FIRST LEDGE","JUMP IN LEVEL 7"},
+ {"BACKGROUND MUSIC",""},
+ {"SOUND EFFECTS",""},
+ {"PLAYTESTERS AND COMMENTERS",""},
+ {"RETURN TO THE TITLE",""}};
+static const char *option_value(u8 i,char *b){
+ static const char *const difficulty[]={"1 EASIEST","2","3","4","5 NORMAL","6","7","8 HARDEST"};
+ switch(i){
+  case OPT_LIVES:b[0]='0'+frontend_lives();b[1]=0;return b;
+  case OPT_DIFFICULTY:return difficulty[settings.difficulty];
+  case OPT_CONTINUE:return settings.continues?"YES":"NO";
+  case OPT_CREDITS:if(!settings.credits)return "FREE";b[0]=settings.credits>9?'0'+settings.credits/10:' ';b[1]='0'+settings.credits%10;b[2]=0;return b[0]==' '?b+1:b;
+  case OPT_JUMP:return settings.jump_assist?"ASSIST":"NORMAL";
+  case OPT_MUSIC:return settings.music?"ON":"OFF";
+  case OPT_SFX:return settings.sfx?"ON":"OFF";
+ }
+ return "";
+}
+/* Bottom row: version stamp at the left, the credit counter at the right. */
+static void title_footer(u8 credit_counter){
+ VDP_clearTextArea(3,27,29,1);
+ VDP_setTileMapDataRectEx(BG_A,title_version_map,0,0,27,3,1,3,CPU);
+ if(!credit_counter)return;
+ if(frontend_free())draw("FREE PLAY",23,27);
+ else{u8 credit=settings.credits;draw("CREDIT",23,27);number(credit>9?30:31,27,credit,credit>9?2:1);}
+}
 void ui_title(void){
  if(attract_active()){title_ready=0;attract_video();return;}
- static const char *const coinage[]={"4 COINS:1 CR","3 COINS:1 CR","2 COINS:1 CR","1 COIN:1 CR","1 COIN:2 CR","1 COIN:3 CR","1 COIN:4 CR","1 COIN:5 CR"};
- u8 page=frontend.page,home=frontend.mode,message=frontend.message!=0;
- u8 coin_phase=page==1 && !home && !(game.frame&32),page_changed;
- GameSettings *s=&settings[home];
+ u8 page=frontend.page,message=frontend.message!=0,page_changed;
  if(!title_ready)title_load();
- if(title_page==page && title_revision==frontend.revision && title_message==message && title_coin_phase==coin_phase && title_high_score==high_score)return;
+ if(title_page==page && title_revision==frontend.revision && title_message==message && title_high_score==high_score)return;
  page_changed=title_page!=page;
  if(page_changed){
   DMA_flushQueue();SYS_disableInts();VDP_setEnable(FALSE);
   VDP_clearPlane(BG_A,TRUE);VDP_clearPlane(BG_B,TRUE);
-  if(page!=2 && page!=4 && page!=5 && page!=6 && page!=CREDITS_PAGE)VDP_setTileMapDataRectEx(BG_B,title_map,0,0,0,32,28,32,CPU);
-  if(page==1 && home)VDP_setTileMapDataRectEx(BG_B,home_md_map,0,12,13,8,4,8,CPU);
+  if(page==0){
+   VDP_setTileMapDataRectEx(BG_B,title_map,0,0,0,32,28,32,CPU);
+   VDP_setTileMapDataRectEx(BG_B,home_md_map,0,12,13,8,4,8,CPU);
+  }
  }
  VDP_setSpriteFull(0,0,-32,SPRITE_SIZE(1,1),0,0);
  title_page=page;title_revision=frontend.revision;title_message=message;
- title_coin_phase=coin_phase;title_high_score=high_score;
+ title_high_score=high_score;
  VDP_setTextPlane(BG_A);VDP_setTextPalette(PAL3);VDP_setTextPriority(TRUE);
  if(page==CREDITS_PAGE){
   u8 i,first=frontend.option*CREDITS_PER_PAGE;
@@ -227,42 +266,36 @@ void ui_title(void){
   for(i=0;i<CREDITS_PER_PAGE && first+i<community_credit_count;i++)center(7+i*2,community_credits[first+i]);
   draw("PAGE",12,23);number(17,23,frontend.option+1,1);draw("/",18,23);number(19,23,community_credit_pages,1);
   center(25,"LEFT / RIGHT PAGE");center(27,"A / B / START BACK");
- }else if(page==5 || page==6){
-  u8 i;center(3,page==6?"ENTER INITIALS":"HIGH SCORES");
-  if(page==5)center(5,high_score_mode==0?"ARCADE":high_score_mode==1?"HOME":"BOSS RUSH");
-  draw("RANK NAME    SCORE   MODE",2,6);
+ }else if(page==PAGE_TABLES || page==PAGE_INITIALS){
+  u8 i;VDP_clearTextArea(0,0,32,28);
+  center(3,page==PAGE_INITIALS?"ENTER INITIALS":"HIGH SCORES");
+  if(page==PAGE_INITIALS && frontend.players==2)center(5,high_score_player?"PLAYER 2":"PLAYER 1");
+  if(page==PAGE_TABLES)center(5,high_score_mode==2?"BOSS RUSH":"PLAY");
+  draw("RANK NAME    SCORE   MODE",2,7);
   for(i=0;i<HIGH_SCORE_COUNT;i++){
-   const HighScoreEntry *entry=&high_scores[i];u8 y=8+i*3;char name[4];
+   const HighScoreEntry *entry=&high_scores[i];u8 y=9+i*3;char name[4];
    name[0]=entry->initials[0];name[1]=entry->initials[1];name[2]=entry->initials[2];name[3]=0;
    number(3,y,i+1,1);draw(name,7,y);
-   if(entry->score){score_number(11,y,entry->score);draw(entry->mode==2?"RUSH":entry->mode?"HOME":"ARCD",23,y);}
+   if(entry->score){score_number(11,y,entry->score);draw(entry->mode==2?"RUSH":"PLAY",23,y);}
    else{draw("        -",11,y);draw("----",23,y);}
    draw("   ",7,y+1);
-   if(page==6 && high_score_pending==i)draw("-",7+high_score_cursor,y+1);
+   if(page==PAGE_INITIALS && high_score_pending==i)draw("-",7+high_score_cursor,y+1);
   }
-  if(page==6){center(23,"UP / DOWN LETTER");center(25,"A NEXT / CONFIRM");center(27,"B PREVIOUS LETTER");}
-  else center(25,"LEFT / RIGHT TABLE   A / B BACK");
- }else if(page==2){
-  u8 i,last=home?8:6;static const char *const labels[]={"LIVES","DIFFICULTY","COINAGE","CONTINUE","MUSIC","SOUND FX","CREDITS","LV7 JUMP"};
-  center(3,home?"HOME OPTIONS":"DIP SWITCHES");
-  for(i=0;i<=last;i++){
-   u8 x=i==8?2:i<4?2:18,y=i==8?21:6+(i&3)*4;
-   cursor(i==frontend.option,x-2,y);draw(i==last?"BACK":labels[i],x,y);
-   VDP_clearTextArea(x,y+1,14,1);
-   if(i==last)continue;
-   switch(i){
-    case 0:number(x,y+1,frontend_lives(),1);break;
-    case 1:number(x,y+1,s->difficulty+1,1);break;
-    case 2:draw(coinage[s->coinage],x,y+1);break;
-    case 3:draw(s->continues?"YES":"NO",x,y+1);break;
-    case 4:draw(s->music?"ON":"OFF",x,y+1);break;
-    case 5:draw(s->sfx?"ON":"OFF",x,y+1);break;
-    case 6:number(x,y+1,s->credits,2);break;
-    case 7:draw(frontend.level7_jump_assist?"ASSIST":"ORIGINAL",x,y+1);break;
-   }
+  if(page==PAGE_INITIALS){center(23,"UP / DOWN LETTER");center(25,"A NEXT / CONFIRM");center(27,"B PREVIOUS LETTER");}
+  else center(26,"PRESS ANY BUTTON");
+ }else if(page==PAGE_OPTIONS){
+  u8 i;char b[4];
+  VDP_clearTextArea(0,0,32,28);
+  center(2,"OPTIONS");
+  for(i=0;i<=OPT_BACK;i++){
+   u8 y=4+i*2;const char *value=option_value(i,b);
+   cursor(i==frontend.option,1,y);draw(option_labels[i],3,y);
+   if(*value)draw(value,31-strlen(value),y);
   }
-  center(23,"UP / DOWN SELECT");center(24,"LEFT / RIGHT CHANGE");center(26,"B BACK");
- }else if(page==4){
+  center(24,option_help[frontend.option][0]);
+  if(*option_help[frontend.option][1])center(25,option_help[frontend.option][1]);
+  title_footer(0);
+ }else if(page==PAGE_DEBUG){
   u8 i;static const char *const labels[]={"INVINCIBILITY","INFINITE LIVES","INFINITE TIME","FRAMERATE"};
   center(2,"DEBUG");
   for(i=0;i<4;i++){
@@ -279,18 +312,22 @@ void ui_title(void){
   cursor(frontend.debug_option==12,1,23);draw("INFINITE ZENNY",3,23);draw(frontend.debug_zenny?"YES":"NO ",18,23);
   center(25,"A / START SELECT");center(27,"B BACK");
  }else{
-  u8 i,count=page==0?3:home?(frontend.debug_unlocked?4:3):2;
-  VDP_clearTextArea(0,16,32,9);
+  static const char *const labels[]={"PLAY","BOSS RUSH","OPTIONS","DEBUG"};
+  /* The list sits midway between the logo (ends at line 135) and the copyright row. */
+  u8 i,count=frontend.debug_unlocked?4:3,top=count==4?18:19;
+  VDP_clearTextArea(0,17,32,10);
   for(i=0;i<count;i++){
-   const char *label=page==0?(i==2?"CREDITS":i?"ARCADE":"HOME"):i==0?"PLAY":home?(i==1?"BOSS RUSH":i==2?"OPTIONS":"DEBUG"):"DIP SWITCHES";
-   {u8 y=18+i*2;center(y,label);cursor(i==frontend.selected,(32-strlen(label))/2-3,y);}
+   u8 y=top+i*2,x=(32-strlen(labels[i]))/2;
+   center(y,labels[i]);
+   if(i==MENU_PLAY && frontend.choosing){
+    /* PLAY opens the player count beside it; the cursor moves to the chosen one. */
+    draw("1P",21,y);draw("2P",26,y);
+    cursor(i==frontend.selected,frontend.pick?24:19,y);
+   }else cursor(i==frontend.selected,x-3,y);
   }
-  if(page==1 && !home && coin_phase)center(23,"INSERT COIN");
   score_number(13,1,high_score);
-  center(25,"(C)CAPCOM 1987");center(26,"RESTER159 2026");
-  VDP_setTileMapDataRectEx(BG_A,title_version_map,0,0,27,3,1,3,CPU);
-  {u8 credit=home && page==1?s->credits:frontend.credits;
-   draw("CREDIT",23,27);number(credit>9?30:31,27,credit,credit>9?2:1);}
+  center(26,"(C)CAPCOM 1987  RESTER159 2026");
+  title_footer(1);
  }
  VDP_updateSprites(1,DMA_QUEUE);
  if(page_changed){DMA_flushQueue();VDP_setEnable(TRUE);SYS_enableInts();}

@@ -25,21 +25,20 @@ def body(r):
  cram=(C.c_uint16*64).in_dll(r.lib,'cram');colors=np.array([cram[32+i] for i in range(16)],np.uint16)[pens]
  return pens,colors
 r=Runner(rom);r.run(100)
-centered(r,18,104,152);centered(r,20,96,168);centered(r,22,96,168)
-assert not r.frame[184:192].any(),'main select hint still present'
-logo=r.frame[:128].copy();r.run(8,32);r.run(8);r.run(8,2);r.run(25)
-assert r.read('attract_running',1)==b'\1'
-# Arcade presentation now has its own source-timed ranking/demo renderer.
-for _ in range(2):r.run(8,8);r.run(8)
-assert r.read('frontend',9)[4]==2 and r.read('attract_credit',1)==b'\1'
-checks.append('centered main text, absent hint, Arcade attract and coin interruption')
-r.run(8,2);r.run(40);r.run(8,2);r.run(20)
+# Title rows PLAY (selected, cursor at its left) / BOSS RUSH / OPTIONS and the copyright line.
+# The list is one text row below the logo's last line and one above the copyright: 16 pixels each way.
+centered(r,19,104,152);centered(r,21,84,172);centered(r,23,84,172);centered(r,26,0,256)
+assert not r.frame[136:148].any() and not r.frame[192:208].any(),'stray text between title rows'
+lit=np.flatnonzero(r.frame[:,:,:].reshape(224,-1).any(axis=1))
+assert max(y for y in lit if y<148)==135 and min(y for y in lit if y>191)==208,'title list is not midway between logo and copyright'
+checks.append('centered main text, absent hint')
+r.start_game();r.run(20)
 assert state(r).mode==1
 vram=(C.c_uint8*65536).in_dll(r.lib,'vram')
 actual=bytes(vram[(0xc000+3*128+22*2+i)^1] for i in range(20))
 start=r.symbols['arcade_hud_map']+3*64+22*2
 assert actual==rom.read_bytes()[start:start+20],'credit text overwrote the Zenny icon row'
-checks.append('Arcade gameplay currency row matches original HUD; no credit overlay')
+checks.append('gameplay currency row matches original HUD; no credit overlay')
 
 r.close()
 # Same hero geometry and original purple skin overlay against unrelated backgrounds.

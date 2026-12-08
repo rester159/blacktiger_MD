@@ -5,11 +5,10 @@ checks=[]
 for flags in range(8):
  r=Runner(ROOT/'out/release/rom.bin');r.run(100)
  def tap(mask):r.run(8,mask);r.run(8)
- tap(8)
- if flags==7:r.capture('home-menu-v18.png')
- tap(128);assert r.read('frontend',3)[2]==2
+ if flags==7:r.capture('title-menu-v21.png')
+ tap(32);tap(32);assert r.read('frontend',3)[2]==2
  if flags==7:
-  tap(8);r.capture('options-menu-v18.png');tap(1)
+  tap(8);r.capture('options-menu-v21.png');tap(1)
  for key in (16,16,32,32,64,128,64,128):tap(key)
  assert r.read('frontend',3)[2]==3
  tap(8);assert r.read('frontend',2)[1]==4
@@ -68,7 +67,7 @@ for flags in range(8):
   assert (s.mode,s.p.hp,s.p.armor)==(1,1,2),'timeout bypassed invincibility'
  # Even with Debug switches ON, ordinary Play clears the active debug session.
  s=state(r);s.mode=0;s.previous_input=0;put(r,s)
- r.write('frontend',0,bytes([1,1,0]));r.run(20);tap(8);r.skip_intro();r.run(20-r.skip_notice());s=state(r)
+ r.write('frontend',0,bytes([1,0,0]));r.run(20);tap(8);tap(8);r.skip_intro();r.run(20-r.skip_notice());s=state(r)
  assert s.mode==1 and not s.p.exploration and not r.read('frontend',15)[14]
  start=s.time*60-s.clock;r.run(120);s=state(r)
  assert start-(s.time*60-s.clock)==120

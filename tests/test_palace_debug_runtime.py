@@ -3,7 +3,7 @@ import hashlib,json
 from test_runtime import ROOT,Runner,state,put
 r=Runner(ROOT/'out/release/rom.bin');r.run(100)
 def tap(mask):r.run(8,mask);r.run(8)
-for key in (8,16,16,32,32,64,128,64,128,8):tap(key)
+for key in (16,16,32,32,64,128,64,128,8):tap(key)
 assert r.read('frontend',17)[16]==1,'Infinite Zenny must default YES'
 tap(16);assert r.read('frontend',14)[13]==12
 r.capture('v21-debug-zenny.png');tap(2);assert r.read('frontend',17)[16]==0
@@ -12,14 +12,14 @@ assert state(r).coins<65535,'Zenny OFF still refills'
 s=state(r);s.mode=2;put(r,s);r.run(20);s=state(r);s.mode=3;s.coins=1000;s.shop_item=4;put(r,s);r.run(20)
 before=state(r).coins;tap(2);assert state(r).coins==before-30,'Zenny OFF should charge for key'
 # Enable through the real menu, then buy repeatedly and simulate a drained balance.
-s=state(r);s.mode=0;put(r,s);r.write('frontend',0,bytes([1,1,3]));r.run(20);tap(8);tap(16);tap(2)
+s=state(r);s.mode=0;put(r,s);r.write('frontend',0,bytes([1,0,3]));r.run(20);tap(8);tap(16);tap(2)
 assert r.read('frontend',17)[16]==1
 tap(32);tap(32);tap(32);tap(8);r.run(20);assert state(r).coins==65535
 s=state(r);s.mode=2;put(r,s);r.run(20);s=state(r);s.mode=3;s.coins=0;s.shop_item=4;put(r,s);r.run(20)
 keys=r.read('container_keys',1)[0]
 for _ in range(3):tap(2);assert state(r).coins==65535
 assert r.read('container_keys',1)[0]==keys+3
-s=state(r);s.mode=0;put(r,s);r.write('frontend',0,bytes([1,1,0]));r.run(20);tap(8);r.run(20)
+s=state(r);s.mode=0;put(r,s);r.write('frontend',0,bytes([1,0,0]));r.run(20);tap(8);tap(8);r.run(20)
 assert not r.read('frontend',15)[14] and state(r).coins<65535,'Zenny leaked into normal Play'
 r.close()
 # Use the native source boss spawn, then drive the reported descending case.

@@ -683,12 +683,6 @@ static void text(u16 x, u16 y, const char *s) {
     VDP_drawTextEx(BG_A,s,TILE_ATTR(PAL3,TRUE,FALSE,FALSE),arena_video_text_x(x,y),y,DMA_QUEUE);
 }
 static u8 last_shop = 255,last_npc_page=255,last_credits=255;
-static void digits(char *p, u16 v, u16 count) {
-    while (count) {
-        p[--count] = '0' + v % 10;
-        v /= 10;
-    }
-}
 static void overlay(void) {
     static u8 last_ready;
     static u8 last_notice;
@@ -748,9 +742,10 @@ static void overlay(void) {
         /* The source bonus artwork is installed by video_frame. */
     } else if (m == GAMEOVER) {
         text(11, 10, "GAME OVER");
+        if(players.count==2)text(12,8,players.current?"PLAYER 2":"PLAYER 1");
         if(game_over.phase==2) {
             text(10,12,"CONTINUE? 0");b[0]='0'+game_over.digit;b[1]=0;text(20,12,b);
-            text(8,14,frontend.credits?(frontend.mode?"START TO CONTINUE":"A TO CONTINUE    "):"START TO ADD COIN");
+            text(8,14,"START TO CONTINUE");
         }
     } else if (m == ENDING) {
         /* Source timed lettering is rendered by ending_screen. */

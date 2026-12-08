@@ -14,7 +14,7 @@ class Timing(C.Structure):_fields_=[('fps',C.c_double),('sample_rate',C.c_double
 class AVInfo(C.Structure):_fields_=[('geometry',Geometry),('timing',Timing)]
 class Runner:
  def __init__(self,path,core=CORE,skip_boot=True):
-  self.lib=l=C.CDLL(str(core));self.frame=None;self.mask=0;self.pixel=2;self.frames=0;self.audio=0
+  self.lib=l=C.CDLL(str(core));self.frame=None;self.mask=0;self.mask2=0;self.pixel=2;self.frames=0;self.audio=0
   def env(cmd,p):
    if cmd==10:self.pixel=C.cast(p,C.POINTER(C.c_int))[0];return self.pixel in (0,1,2)
    if cmd==17:C.cast(p,C.POINTER(C.c_bool))[0]=False;return True
@@ -34,7 +34,7 @@ class Runner:
    self.audio+=n
    if getattr(self,'audio_capture',None) is not None:self.audio_capture.append(C.string_at(p,n*4))
    return n
-  funcs=[('environment',C.CFUNCTYPE(C.c_bool,C.c_uint,C.c_void_p),env),('video_refresh',C.CFUNCTYPE(None,C.c_void_p,C.c_uint,C.c_uint,C.c_size_t),video),('audio_sample',C.CFUNCTYPE(None,C.c_int16,C.c_int16),lambda l,r:None),('audio_sample_batch',C.CFUNCTYPE(C.c_size_t,C.POINTER(C.c_int16),C.c_size_t),audio),('input_poll',C.CFUNCTYPE(None),lambda:None),('input_state',C.CFUNCTYPE(C.c_int16,C.c_uint,C.c_uint,C.c_uint,C.c_uint),lambda p,d,i,b: int(p==0 and bool(self.mask&(1<<b))))]
+  funcs=[('environment',C.CFUNCTYPE(C.c_bool,C.c_uint,C.c_void_p),env),('video_refresh',C.CFUNCTYPE(None,C.c_void_p,C.c_uint,C.c_uint,C.c_size_t),video),('audio_sample',C.CFUNCTYPE(None,C.c_int16,C.c_int16),lambda l,r:None),('audio_sample_batch',C.CFUNCTYPE(C.c_size_t,C.POINTER(C.c_int16),C.c_size_t),audio),('input_poll',C.CFUNCTYPE(None),lambda:None),('input_state',C.CFUNCTYPE(C.c_int16,C.c_uint,C.c_uint,C.c_uint,C.c_uint),lambda p,d,i,b: int(bool((self.mask if p==0 else self.mask2 if p==1 else 0)&(1<<b))))]
   self.callbacks=[]
   for name,typ,fn in funcs:
    cb=typ(fn);self.callbacks.append(cb);f=getattr(l,'retro_set_'+name);f.argtypes=[typ];f(cb)
@@ -75,15 +75,18 @@ class Runner:
     self.run(1)
     if self.read("boot_done",1)==b'\x01':break
    else:raise AssertionError("Boot skip did not finish")
- def run(self,n,mask=0):
-  self.mask=mask
+ def run(self,n,mask=0,mask2=0):
+  # mask2 is the second controller, used by player 2 in two-player games.
+  self.mask=mask;self.mask2=mask2
   for _ in range(n):self.lib.retro_run();self.frames+=1
  def start_game(self,frames=3,exploration=False,notice=False):
   if "frontend" in self.symbols:
-   self.run(3,8);self.run(2)
    if exploration:
-    # Unlock Home Debug through controller input, then select its first level.
+    # Unlock Debug on the title through controller input, then select its first level.
     for mask in (16,16,32,32,64,128,64,128,8,32,32):self.run(3,mask);self.run(3)
+   # PLAY is selected on the title: Start opens the 1P/2P choice, Start again begins 1P.
+   # Debug levels start from their own page with one press.
+   if not exploration:self.run(3,8);self.run(3)
    self.run(frames,8)
    if not exploration:self.skip_intro()
    if not notice:self.skip_notice()

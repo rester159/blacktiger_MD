@@ -35,3 +35,4 @@ u8 container_contact(u8 content,ContainerContact *s) {
  else s->coins+=container_coin_values[content-1];
  return CONTAINER_COLLECT;
 }
+u8 *container_swap(u8 *park){swap_bytes(container_contents,park,8);swap_bytes(&container_round_id,park+8,1);return park+9;}

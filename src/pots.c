@@ -106,3 +106,4 @@ u8 pots_weapon(s16 x,s16 y,u8 dagger){
  }return 0;
 }
 const AnimFrame *pot_frame(u16 slot){Pot *p=&pots[slot];return p->active?animation_current(&p->animation,pot_segments[p->segment].clip):0;}
+u8 *pots_swap(u8 *park){swap_bytes(pot_contents,park,32);swap_bytes(pot_opened,park+32,32);swap_bytes(pot_collected,park+64,32);return park+96;}

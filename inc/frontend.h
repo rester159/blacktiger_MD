@@ -1,15 +1,24 @@
 #ifndef FRONTEND_H
 #define FRONTEND_H
 #include "game.h"
-typedef struct {u8 lives,difficulty,coinage,continues,music,sfx,credits;} GameSettings;
-typedef struct {u8 mode,page,selected,option,credits,coin_meter,message,revision,arcade_credits,level,debug_invincible,debug_lives,debug_time,debug_option,debug_active,debug_framerate,debug_zenny,level7_jump_assist,debug_unlocked,debug_code;} Frontend;
+/* One shared set of saved options. credits==0 is free play; reserved keeps the saved layout. */
+typedef struct {u8 lives,difficulty,reserved,continues,music,sfx,credits,jump_assist;} GameSettings;
+#define SETTINGS_SIZE 8
+/* players: 1 or 2 in the current game. choosing/pick: the 1P/2P choice beside PLAY. */
+typedef struct {u8 players,page,selected,option,credits,choosing,message,revision,pick,level,debug_invincible,debug_lives,debug_time,debug_option,debug_active,debug_framerate,debug_zenny,debug_unlocked,debug_code;u16 idle;} Frontend;
 extern Frontend frontend;
-extern GameSettings settings[2];
+extern GameSettings settings;
+/* Title menu rows; DEBUG appears once the hidden code is entered. */
+enum {MENU_PLAY,MENU_RUSH,MENU_OPTIONS,MENU_DEBUG};
+/* Options rows. */
+enum {OPT_LIVES,OPT_DIFFICULTY,OPT_CONTINUE,OPT_CREDITS,OPT_JUMP,OPT_MUSIC,OPT_SFX,OPT_COMMUNITY,OPT_BACK};
+/* Title pages. */
+enum {PAGE_TITLE,PAGE_ATTRACT,PAGE_OPTIONS,PAGE_DEBUG=4,PAGE_TABLES,PAGE_INITIALS};
 void frontend_init(void);
-void frontend_coin(u16 pressed);
 u8 frontend_step(u16 pressed);
 u8 frontend_lives(void);
 u8 frontend_continue(void);
+u8 frontend_free(void);
 void frontend_return(void);
 void frontend_spend(void);
 void ui_game_init(void);
